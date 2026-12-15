@@ -97,11 +97,19 @@ const DynamicSectionEditorCard = ({
     editedContent,
     sectionTitle,
   );
+  /** no_data table sections can be written by hand; that text replaces the empty state. */
+  const isNoData = isSectionDataTable && section.section_data?.status === "no_data";
+  const showSectionData =
+    isSectionDataTable &&
+    !(isNoData && (isEditing || Boolean(section.content?.trim())));
+  const canEdit =
+    !isSectionDataTable || (isNoData && section.actions?.includes("edit"));
+
   const hasExplicitLegacyTable = Boolean(
     editedTableData?.columns?.length && editedTableData?.rows?.length,
   );
   const keyValueTable =
-    !hasExplicitLegacyTable && !isSectionDataTable
+    !hasExplicitLegacyTable && !isSectionDataTable && !hasBlocks
       ? parseKeyValueContentToTable(contentToRender)
       : null;
   const activeLegacyTable = hasExplicitLegacyTable
@@ -142,7 +150,7 @@ const DynamicSectionEditorCard = ({
 
   const handleSave = async () => {
     if (
-      !isSectionDataTable &&
+      !showSectionData &&
       !hasExplicitLegacyTable &&
       editedContent.trim() === ""
     ) {
@@ -259,8 +267,8 @@ const DynamicSectionEditorCard = ({
               </button>
             )}
 
-            {/* Edit button — sponsors only, only for prose sections */}
-            {isSponsor && !isSectionDataTable && !isEditing && (
+            {/* Edit button — sponsors only, prose sections and no_data table sections */}
+            {isSponsor && canEdit && !isEditing && (
               <button
                 onClick={() => setIsEditing(true)}
                 className="group flex items-center gap-2 text-emerald-700 hover:text-emerald-800 text-sm font-semibold px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 border border-emerald-200/60 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer"
@@ -357,19 +365,23 @@ const DynamicSectionEditorCard = ({
         {/* ---- Content area ---- */}
 
         {/* 1. New API — section_data table sections */}
-        {isSectionDataTable && section.section_data && (
+        {showSectionData && section.section_data && (
           <SectionDataRenderer
             sectionData={
               section.section_data as SectionDataEnvelope<SectionDataPayload>
             }
             sectionType={sectionIdentifier}
+            showReviewInfo
           />
         )}
 
         {/* 2. Legacy / prose sections */}
-        {!isSectionDataTable && (
+        {!showSectionData && (
           <>
-            {viewMode === "table" && activeLegacyTable ? (
+            {/* Tables derived from content are edited as text, so the edit is saved */}
+            {viewMode === "table" &&
+            activeLegacyTable &&
+            (hasExplicitLegacyTable || !isEditing) ? (
               shouldUseYearlyComparison ? (
                 <YearlyComparisonTable
                   tableData={activeLegacyTable}

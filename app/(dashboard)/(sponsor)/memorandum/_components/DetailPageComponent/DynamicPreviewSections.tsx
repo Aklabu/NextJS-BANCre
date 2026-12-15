@@ -70,10 +70,15 @@ const DynamicPreviewSections: React.FC<DynamicPreviewSectionsProps> = ({
         const sectionImage = section.image_url || section.image;
 
         // ---- Determine rendering strategy ----
+        // A no_data section the sponsor wrote by hand renders as prose instead
         const isSectionDataTable =
           TABLE_SECTION_TYPES.has(sectionIdentifier) &&
           section.section_data != null &&
-          section.section_data.status != null;
+          section.section_data.status != null &&
+          !(
+            section.section_data.status === "no_data" &&
+            contentToRender.trim().length > 0
+          );
 
         const hasBlocks =
           Array.isArray(section.blocks) && section.blocks.length > 0;
@@ -84,7 +89,7 @@ const DynamicPreviewSections: React.FC<DynamicPreviewSectionsProps> = ({
             section.table_data?.rows?.length,
         );
         const keyValueTable =
-          !hasExplicitLegacyTable && !isSectionDataTable
+          !hasExplicitLegacyTable && !isSectionDataTable && !hasBlocks
             ? parseKeyValueContentToTable(contentToRender)
             : null;
         const activeLegacyTable = hasExplicitLegacyTable

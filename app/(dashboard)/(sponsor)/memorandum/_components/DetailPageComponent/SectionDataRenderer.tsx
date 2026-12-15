@@ -7,11 +7,14 @@
  *   financial_analysis, financing_summary, market_summary,
  *   sales_comparables, lease_comparables
  *
- * Always check section_data.status === "complete" before rendering data.
+ * schema_version 2 is handled by SectionDataV2View. Everything below it only
+ * serves memorandums generated with the older schema.
+ *
  * When status === "no_data", show a friendly empty-state message.
  */
 
 import React from "react";
+import SectionDataV2View, { isSectionDataV2 } from "./SectionDataV2View";
 import type {
   SectionDataEnvelope,
   SectionDataPayload,
@@ -26,10 +29,25 @@ import type {
 type Props = {
   sectionData: SectionDataEnvelope<SectionDataPayload>;
   sectionType: string;
+  /** Editor only: show data warnings to the sponsor */
+  showReviewInfo?: boolean;
 };
 
-const SectionDataRenderer: React.FC<Props> = ({ sectionData, sectionType }) => {
+const SectionDataRenderer: React.FC<Props> = ({
+  sectionData,
+  sectionType,
+  showReviewInfo = false,
+}) => {
   if (!sectionData) return null;
+
+  if (isSectionDataV2(sectionData)) {
+    return (
+      <SectionDataV2View
+        sectionData={sectionData}
+        showReviewInfo={showReviewInfo}
+      />
+    );
+  }
 
   if (sectionData.status === "no_data") {
     return (
@@ -40,10 +58,6 @@ const SectionDataRenderer: React.FC<Props> = ({ sectionData, sectionType }) => {
   }
 
   let data = sectionData.data as any;
-
-  // Debug logging to see actual data structure
-  console.log("SectionDataRenderer - sectionType:", sectionType);
-  console.log("SectionDataRenderer - raw data:", JSON.stringify(data, null, 2));
 
   // Check if data is in the expected format
   if (!data || typeof data !== 'object') {
@@ -109,7 +123,6 @@ const SectionDataRenderer: React.FC<Props> = ({ sectionData, sectionType }) => {
       }
     }
     data = cleanData;
-    console.log("SectionDataRenderer - cleaned data:", JSON.stringify(data, null, 2));
   } else {
     // Even without top-level metadata, deep clean the data
     data = cleanValue(data);

@@ -402,7 +402,7 @@ export const ExcelTableView: React.FC<ExcelTableViewProps> = ({
 
       {/* ====== Excel Grid Container ====== */}
       <div className="overflow-x-auto overflow-y-auto w-full max-w-full flex-1 bg-white">
-        <table className="border-collapse text-left font-sans select-text" style={{ minWidth: '100%', width: 'max-content' }}>
+        <table className="border-collapse text-left select-text" style={{ minWidth: '100%', width: 'max-content' }}>
           {/* Table Header Row */}
           <thead className="sticky top-0 z-10 bg-white">
             {/* Excel column letters banner (A, B, C, ...) */}
@@ -565,7 +565,7 @@ export const ExcelTableView: React.FC<ExcelTableViewProps> = ({
                                   e.target.value,
                                 )
                               }
-                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 focus:border-emerald-500 focus:bg-white focus:outline-hidden resize-y font-sans leading-relaxed"
+                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 focus:border-emerald-500 focus:bg-white focus:outline-hidden resize-y leading-relaxed"
                             />
                           ) : (
                             <input

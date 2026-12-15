@@ -12,6 +12,7 @@ import { createLoanRequest } from "../../../_api/loan-requests-api";
 // Components
 import MemorandumHeader from "./MemorandumHeader";
 import HeroSection from "./HeroSection";
+import { memorandumFontClass } from "./fonts";
 import PreviewCover from "./PreviewCover";
 import TableOfContents from "./TableOfContents";
 import DynamicSectionEditorCard from "./DynamicSectionEditorCard";
@@ -354,10 +355,13 @@ const MemorandumDetailPage = () => {
     }
 
     try {
-      await api.patch(
+      const response = await api.patch(
         `/api/memorandums/${memorandumId}/sections/${sectionId}/`,
         payload,
       );
+      const resData = response?.data?.data ?? response?.data;
+      const savedSection: Partial<MemorandumSection> =
+        resData?.id === sectionId ? resData : {};
 
       setData((prev: any) => {
         if (!prev?.sections) return prev;
@@ -367,9 +371,12 @@ const MemorandumDetailPage = () => {
             item.id === sectionId
               ? {
                   ...item,
-                  content,
                   ...(tableData !== undefined ? { table_data: tableData } : {}),
                   updated_at: new Date().toISOString(),
+                  ...savedSection,
+                  // Show exactly what was typed; returned blocks may predate the edit
+                  content,
+                  blocks: null,
                 }
               : item,
           ),
@@ -486,46 +493,20 @@ const MemorandumDetailPage = () => {
 
       const resData = response?.data?.data ?? response?.data;
 
-      console.log("✅ Regenerate API response:", {
-        status: response?.status,
-        responseStructure: {
-          hasData: !!response?.data,
-          hasNestedData: !!response?.data?.data,
-          dataKeys: Object.keys(resData || {}),
-        },
-        resData,
-        sectionIdMatch: resData?.id === sectionId,
-        hasContent: !!resData?.content,
-        contentLength: resData?.content?.length,
-        contentPreview: resData?.content?.substring(0, 100),
-      });
-
       // Validate response has required data
       if (!resData || resData.id !== sectionId) {
         console.error("❌ Invalid response: section ID mismatch or missing data");
         throw new Error("Invalid response from server");
       }
 
-      if (resData.content === undefined || resData.content === null) {
-        console.error("❌ Response missing content field");
-        throw new Error("Server returned empty content");
-      }
+      // Table sections return their result in section_data and leave content empty
+      const hasSectionData = Boolean(resData.section_data);
+      const stillNoData = resData.section_data?.status === "no_data";
+      const newContent = (resData.content ?? "").trim();
 
-      // Check if content is too short (likely an error or "No data")
-      const contentLength = resData.content.trim().length;
-      if (contentLength < 20) {
-        // Only log in development to avoid console spam
-        if (process.env.NODE_ENV === 'development') {
-          console.warn("⚠️ Backend returned short content for section:", {
-            sectionId,
-            sectionTitle: currentSection.title || currentSection.label,
-            contentLength,
-            content: resData.content,
-          });
-        }
+      if (!hasSectionData && newContent.length < 20) {
         throw new Error(
-          `Unable to generate content for this section. Backend returned: "${resData.content}". ` +
-          `Please try again or contact support if the issue persists.`
+          "Unable to generate content for this section. Please try again or contact support if the issue persists.",
         );
       }
 
@@ -536,30 +517,17 @@ const MemorandumDetailPage = () => {
           return prev;
         }
         
-        const updatedSections = prev.sections.map((item: MemorandumSection) => {
-          if (item.id === sectionId) {
-            const updated = {
-              ...item,
-              content: resData.content,
-              blocks: resData.blocks || item.blocks,
-              title: resData.title || item.title,
-              section_type: resData.section_type || item.section_type,
-              image: resData.image !== undefined ? resData.image : item.image,
-              image_url: resData.image_url !== undefined ? resData.image_url : item.image_url,
-              order: resData.order !== undefined ? resData.order : item.order,
-              updated_at: resData.updated_at || new Date().toISOString(),
-            };
-            
-            console.log("📝 Updated section:", {
-              id: updated.id,
-              title: updated.title,
-              contentLength: updated.content?.length,
-            });
-            
-            return updated;
-          }
-          return item;
-        });
+        const updatedSections = prev.sections.map((item: MemorandumSection) =>
+          item.id === sectionId
+            ? {
+                ...item,
+                ...resData,
+                // Never keep blocks that belong to the previous content
+                blocks: resData.blocks ?? null,
+                updated_at: resData.updated_at || new Date().toISOString(),
+              }
+            : item,
+        );
 
         return {
           ...prev,
@@ -567,7 +535,14 @@ const MemorandumDetailPage = () => {
         };
       });
 
-      toast.success("Section regenerated successfully!", { id: toastId });
+      if (stillNoData) {
+        toast.warning(
+          "Your documents still don't contain enough information for this section.",
+          { id: toastId },
+        );
+      } else {
+        toast.success("Section regenerated successfully!", { id: toastId });
+      }
     } catch (error: any) {
       // Only log detailed errors in development
       if (process.env.NODE_ENV === 'development') {
@@ -768,7 +743,7 @@ const MemorandumDetailPage = () => {
   );
 
   return (
-    <div className="w-full py-6 px-4 md:px-8 lg:px-12 overflow-x-hidden">
+    <div className={`${memorandumFontClass} w-full py-6 px-4 md:px-8 lg:px-12 overflow-x-hidden`}>
       <MemorandumHeader
         memorandumId={data?.id}
         title={data?.title || "Offering Memorandum"}
@@ -907,7 +882,7 @@ const MemorandumDetailPage = () => {
       <Dialog open={isLoanModalOpen} onOpenChange={setIsLoanModalOpen}>
         <DialogContent
           showCloseButton={!isSubmittingLoan}
-          className="max-w-lg rounded-2xl border border-white/40 bg-white/95 p-0 shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop-blur-md overflow-hidden"
+          className={`${memorandumFontClass} max-w-lg rounded-2xl border border-white/40 bg-white/95 p-0 shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop-blur-md overflow-hidden`}
         >
           <div className="h-1.5 bg-linear-to-r from-blue-600 via-blue-500 to-cyan-500" />
 

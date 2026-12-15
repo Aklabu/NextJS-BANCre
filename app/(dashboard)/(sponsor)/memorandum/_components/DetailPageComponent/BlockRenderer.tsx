@@ -107,12 +107,12 @@ const KeyValueTableBlockView: React.FC<{ block: KeyValueTableBlock }> = ({ block
   if (!rows || rows.length === 0) return null;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-blue-200 shadow-sm">
       <table className="min-w-full divide-y divide-gray-200">
-        <tbody className="bg-white divide-y divide-gray-100">
+        <tbody className="bg-white divide-y divide-blue-100">
           {rows.map((row, index) => (
-            <tr key={index} className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-              <td className="px-4 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap w-1/3">
+            <tr key={index} className={index % 2 === 0 ? "bg-white" : "bg-slate-50"}>
+              <td className="px-4 py-3 text-sm font-semibold text-[#0D4DA5] bg-blue-50 whitespace-nowrap w-1/3">
                 {row.label}
               </td>
               <td className="px-4 py-3 text-sm text-gray-800">
@@ -148,14 +148,14 @@ const TableBlockView: React.FC<{ block: TableBlock }> = ({ block }) => {
   if (!columns || columns.length === 0 || !rows || rows.length === 0) return null;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-blue-200 shadow-sm">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+        <thead className="bg-[#0D4DA5]">
           <tr>
             {columns.map((col, index) => (
               <th
                 key={index}
-                className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider"
               >
                 {col.label}
               </th>
@@ -164,7 +164,7 @@ const TableBlockView: React.FC<{ block: TableBlock }> = ({ block }) => {
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
           {rows.map((row, rowIndex) => (
-            <tr key={rowIndex} className={rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+            <tr key={rowIndex} className={rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50"}>
               {columns.map((col, cellIndex) => (
                 <td
                   key={cellIndex}

@@ -49,14 +49,94 @@ export type SectionBlock =
 // section_data Envelope — table sections use this instead of blocks
 // ============================================================
 
-export type SectionDataStatus = "complete" | "no_data";
+export type SectionDataStatus = "complete" | "partial" | "no_data";
 
 /** Shared outer envelope for every table section */
 export interface SectionDataEnvelope<T> {
-  schema_version: string;
+  schema_version: string | number;
   type: string;
   status: SectionDataStatus;
   data: T;
+  /** v2 only */
+  currency?: string;
+  warnings?: SectionDataWarning[];
+  data_gaps?: string[];
+  sources?: SectionDataSource[];
+}
+
+// ---- schema_version 2: one shape shared by every table section ----
+export type SectionValueFormat =
+  | "text"
+  | "number"
+  | "currency"
+  | "percent"
+  | "ratio"
+  | "date";
+
+export type SectionCellValue = string | number | null;
+
+export interface SectionDataWarning {
+  code: string;
+  message: string;
+  severity: "info" | "warning";
+  table_id: string | null;
+  row_id: string | null;
+}
+
+export interface SectionDataSource {
+  id: string;
+  document_id: number;
+  name: string;
+}
+
+export interface SectionDataCard {
+  key: string;
+  label: string;
+  value: SectionCellValue;
+  format: SectionValueFormat;
+  decimals: number;
+  subtitle?: string | null;
+}
+
+export interface SectionTableColumn {
+  key: string;
+  label: string;
+  format: SectionValueFormat;
+  decimals: number;
+  /** Heading shared by neighbouring columns; empty when ungrouped */
+  group: string;
+  calculated: boolean;
+}
+
+export interface SectionTableRow {
+  id: string;
+  kind: "section" | "item" | "subtotal" | "total" | "result";
+  level: number;
+  cells: Record<string, SectionCellValue>;
+  /** When set, overrides the column's format / decimals */
+  format: SectionValueFormat | null;
+  decimals: number | null;
+  origin: "document" | "calculated" | "sponsor";
+  sources: { source_id: string; location: string }[];
+}
+
+export interface SectionDataTable {
+  id: string;
+  title: string;
+  columns: SectionTableColumn[];
+  rows: SectionTableRow[];
+  notes: string[];
+}
+
+export interface SectionDataText {
+  heading: string;
+  paragraphs: string[];
+}
+
+export interface SectionDataV2 {
+  cards: SectionDataCard[];
+  tables: SectionDataTable[];
+  text: SectionDataText[];
 }
 
 // ---- financial_analysis ----
@@ -193,6 +273,7 @@ export interface ComparablesData {
 
 // Union of all section_data.data shapes
 export type SectionDataPayload =
+  | SectionDataV2
   | FinancialAnalysisData
   | FinancingSummaryData
   | MarketSummaryData
@@ -214,6 +295,7 @@ export interface MemorandumSection {
   section_key?: string;
   label?: string;
   title: string;
+  status?: string;
   content: string;
   blocks?: SectionBlock[] | null;
   /** New API: structured data for table sections */
@@ -227,7 +309,10 @@ export interface MemorandumSection {
   image?: string | null;
   image_url?: string | null;
   is_regeneratable?: boolean;
+  /** Markdown version of section_data */
   markdown?: string | null;
+  /** Next steps the API suggests, e.g. "regenerate" / "edit" on no_data sections */
+  actions?: string[];
 }
 
 // ============================================================
