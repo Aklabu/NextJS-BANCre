@@ -857,6 +857,11 @@ const Page = () => {
                           offeringDate={new Date(
                             selectedMemorandum.created_at || Date.now(),
                           ).toLocaleDateString()}
+                          coverImage={
+                            imageSrc === FALLBACK_PROPERTY_IMAGE
+                              ? undefined
+                              : imageSrc
+                          }
                         />
 
                         <TableOfContents items={memorandumTableItems} />

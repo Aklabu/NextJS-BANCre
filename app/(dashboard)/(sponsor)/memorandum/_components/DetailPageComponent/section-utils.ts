@@ -1,5 +1,6 @@
 export {
   formatSectionTitle,
+  keyValueContentToBlocks,
   parsePropertyInformationFromSections,
   parseKeyValueContentToTable,
   sanitizeInlineMarkdownText,

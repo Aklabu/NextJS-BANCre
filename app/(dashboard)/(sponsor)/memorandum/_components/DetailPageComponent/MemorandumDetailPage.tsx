@@ -19,6 +19,7 @@ import DynamicSectionEditorCard from "./DynamicSectionEditorCard";
 import DynamicPreviewSections from "./DynamicPreviewSections";
 import {
   formatSectionTitle,
+  keyValueContentToBlocks,
   parsePropertyInformationFromSections,
   sanitizeInlineMarkdownText,
 } from "./section-utils";
@@ -53,6 +54,7 @@ const MemorandumDetailPage = () => {
 
   const [activeTab, setActiveTab] = useState<MemorandumTab>("editor");
   const [data, setData] = useState<any>(null);
+  const [propertyPhoto, setPropertyPhoto] = useState("");
   const [loading, setLoading] = useState(true);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isLoanModalOpen, setIsLoanModalOpen] = useState(false);
@@ -156,45 +158,6 @@ const MemorandumDetailPage = () => {
           }
         }
 
-        // Fallback: Enrich with property images/thumbnail if missing from memorandum
-        if (
-          fetchedData?.property &&
-          (!fetchedData.property_image_url ||
-            !Array.isArray(fetchedData.property_images) ||
-            fetchedData.property_images.length === 0)
-        ) {
-          try {
-            const propId =
-              typeof fetchedData.property === "object"
-                ? fetchedData.property.id
-                : fetchedData.property;
-            const propRes = await api.get(`/api/properties/${propId}/`);
-            const propData = propRes?.data?.data ?? propRes?.data;
-            if (propData) {
-              if (!fetchedData.property_image_url && propData.thumbnail_url) {
-                fetchedData.property_image_url = propData.thumbnail_url;
-              }
-              if (
-                (!fetchedData.property_images ||
-                  fetchedData.property_images.length === 0) &&
-                Array.isArray(propData.property_images) &&
-                propData.property_images.length > 0
-              ) {
-                fetchedData.property_images = propData.property_images;
-              } else if (
-                (!fetchedData.property_images ||
-                  fetchedData.property_images.length === 0) &&
-                propData.thumbnail_url
-              ) {
-                fetchedData.property_images = [propData.thumbnail_url];
-              }
-            }
-          } catch (propError) {
-            // Silently ignore property fetch errors
-            console.log("Could not fetch property details for image enrichment");
-          }
-        }
-
         setData(fetchedData);
 
         // Start polling if status is "generating"
@@ -229,6 +192,29 @@ const MemorandumDetailPage = () => {
       stopPolling();
     };
   }, [memorandumId]);
+
+  // The memorandum often has no image, so take the photo from the property itself
+  const propertyId = data?.property?.id ?? data?.property;
+  useEffect(() => {
+    if (!propertyId) return;
+    let ignore = false;
+
+    api
+      .get(`/api/properties/${propertyId}/`)
+      .then((response) => {
+        const property = response.data?.data ?? response.data;
+        const photo =
+          property?.property_image_url || property?.property_photos_urls?.[0];
+        if (!ignore) setPropertyPhoto(photo || "");
+      })
+      .catch(() => {
+        // The header simply shows no photo
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [propertyId]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -336,7 +322,7 @@ const MemorandumDetailPage = () => {
 
   const resolvedHeroImage =
     propertyImages[0] ||
-    data?.property_image_url ||
+    propertyPhoto ||
     "";
 
   const updateSectionContent = async (
@@ -376,7 +362,10 @@ const MemorandumDetailPage = () => {
                   ...savedSection,
                   // Show exactly what was typed; returned blocks may predate the edit
                   content,
-                  blocks: null,
+                  blocks:
+                    item.section_type === "property_information"
+                      ? keyValueContentToBlocks(content)
+                      : null,
                 }
               : item,
           ),
@@ -790,9 +779,8 @@ const MemorandumDetailPage = () => {
         <div className="relative overflow-hidden">
           {/* Decorative background elements */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-400/20 to-purple-500/20 rounded-full blur-3xl -z-10"></div>
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-pink-400/20 to-orange-400/20 rounded-full blur-3xl -z-10"></div>
           
-          <div className="backdrop-blur-sm bg-white/80 shadow-2xl rounded-3xl overflow-hidden mb-10 border-2 border-white/60 hover:shadow-[0_20px_70px_rgba(0,0,0,0.15)] transition-all duration-500">
+          <div className="backdrop-blur-sm bg-white/80 rounded-3xl overflow-hidden mb-10 border-2 border-white/60">
             {/* Gradient top border */}
             <div className="h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600"></div>
             
@@ -838,9 +826,8 @@ const MemorandumDetailPage = () => {
         <div className="relative overflow-hidden">
           {/* Decorative background elements */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-400/20 to-purple-500/20 rounded-full blur-3xl -z-10"></div>
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-pink-400/20 to-orange-400/20 rounded-full blur-3xl -z-10"></div>
           
-          <div className="backdrop-blur-sm bg-white/80 shadow-2xl rounded-3xl overflow-hidden mb-10 border-2 border-white/60 hover:shadow-[0_20px_70px_rgba(0,0,0,0.15)] transition-all duration-500">
+          <div className="backdrop-blur-sm bg-white/80 rounded-3xl overflow-hidden mb-10 border-2 border-white/60">
             {/* Gradient top border */}
             <div className="h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600"></div>
             

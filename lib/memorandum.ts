@@ -1,3 +1,5 @@
+import type { KeyValueTableBlock } from "@/types/memorandum-detail";
+
 export const formatSectionTitle = (sectionType: string): string => {
   return sectionType
     .split("_")
@@ -236,6 +238,26 @@ export const parseKeyValueContentToTable = (
     };
   }
   return null;
+};
+
+/** Rebuild the key_value_table block the API would send for "- **Label:** value" content. */
+export const keyValueContentToBlocks = (
+  content: string,
+): KeyValueTableBlock[] | null => {
+  const table = parseKeyValueContentToTable(content);
+  if (!table) return null;
+
+  return [
+    {
+      type: "key_value_table",
+      rows: table.rows.map(([label, value]) => ({
+        key: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""),
+        label: label.replace(/:$/, ""),
+        value,
+        value_type: "string",
+      })),
+    },
+  ];
 };
 
 const extractHeadingText = (line: string): string | null => {
