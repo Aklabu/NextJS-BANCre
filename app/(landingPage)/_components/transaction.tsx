@@ -1,13 +1,10 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import Image from "next/image";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, EffectCoverflow, Pagination } from "swiper/modules";
-import { motion } from "framer-motion";
+import { Keyboard, Mousewheel } from "swiper/modules";
+import { motion, useMotionValue, useSpring } from "framer-motion";
 import "swiper/css";
-import "swiper/css/autoplay";
-import "swiper/css/effect-coverflow";
-import "swiper/css/pagination";
 
 const transactions = [
   {
@@ -67,7 +64,28 @@ const transactions = [
 ];
 
 const Transaction = () => {
-  const [activeIndex, setActiveIndex] = useState(0);
+  // "Drag" label that follows the mouse over the slider. It uses motion values,
+  // not state, because re-rendering makes Swiper update in the middle of a drag.
+  const labelOpacity = useMotionValue(0);
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const labelX = useSpring(pointerX, { stiffness: 500, damping: 40 });
+  const labelY = useSpring(pointerY, { stiffness: 500, damping: 40 });
+
+  const moveDragLabel = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    pointerX.set(x);
+    pointerY.set(y);
+    if (labelOpacity.get() === 0) {
+      // Start at the mouse instead of flying in from the last position
+      labelX.jump(x);
+      labelY.jump(y);
+      labelOpacity.set(1);
+    }
+  };
 
   return (
     <section id="transactions" className="relative bg-gradient-to-b from-slate-50 via-white to-slate-50 py-20 md:py-28 overflow-hidden">
@@ -129,118 +147,70 @@ const Transaction = () => {
           </div>
         </motion.div>
 
-        {/* Premium Slider with Coverflow Effect */}
+      </div>
+
+      <div className="relative mx-auto max-w-[1520px] px-5 md:px-10">
+        {/* Drag Slider */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="relative"
+          className="relative select-none"
+          onPointerMove={moveDragLabel}
+          onPointerLeave={() => labelOpacity.set(0)}
         >
           <Swiper
-            modules={[Autoplay, EffectCoverflow, Pagination]}
-            effect="coverflow"
-            grabCursor={true}
-            centeredSlides={true}
+            modules={[Keyboard, Mousewheel]}
             slidesPerView="auto"
-            loop={true}
-            speed={800}
-            coverflowEffect={{
-              rotate: 0,
-              stretch: 0,
-              depth: 100,
-              modifier: 2.5,
-              slideShadows: false,
-            }}
-            autoplay={{
-              delay: 4000,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true,
-            }}
-            pagination={{
-              clickable: true,
-              dynamicBullets: true,
-            }}
-            onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
-            breakpoints={{
-              0: { 
-                slidesPerView: 1,
-                spaceBetween: 20,
-              },
-              768: { 
-                slidesPerView: 2,
-                spaceBetween: 30,
-              },
-              1024: { 
-                slidesPerView: 3,
-                spaceBetween: 40,
-              },
-            }}
-            className="!pb-16"
+            spaceBetween={24}
+            speed={600}
+            longSwipesRatio={0.15}
+            keyboard={{ enabled: true, onlyInViewport: true }}
+            mousewheel={{ forceToAxis: true }}
+            className="[&_.swiper-wrapper]:!ease-[cubic-bezier(0.25,1,0.5,1)] md:[mask-image:linear-gradient(270deg,transparent_0%,black_16%)]"
           >
-            {transactions.map((tx, index) => (
-              <SwiperSlide key={tx.id} className="!w-[340px] md:!w-[380px]">
-                {({ isActive }) => (
-                  <motion.div
-                    animate={{
-                      scale: isActive ? 1 : 0.9,
-                      opacity: isActive ? 1 : 0.7,
-                    }}
-                    transition={{ duration: 0.3 }}
-                    className="group relative"
-                  >
-                    {/* Main Card - Image Only */}
-                    <div className="relative bg-white rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 border border-gray-100">
-                      {/* Image Section */}
-                      <div className="relative h-80 md:h-96 overflow-hidden">
-                        {/* Property Type Badge */}
-                        <div className="absolute top-4 left-4 z-20">
-                          <div className="px-3 py-1.5 bg-white/95 backdrop-blur-sm text-gray-900 text-xs font-semibold rounded-full shadow-md">
-                            {tx.type}
-                          </div>
-                        </div>
+            {transactions.map((tx) => (
+              <SwiperSlide key={tx.id} className="group md:!w-[450px]">
+                <div className="relative h-[340px] overflow-hidden rounded-[20px] bg-gray-100">
+                  <Image
+                    src={tx.image}
+                    alt={tx.title}
+                    fill
+                    sizes="(min-width: 768px) 510px, 100vw"
+                    // Swiper cancels a drag when an image finishes loading, so load early
+                    loading="eager"
+                    draggable={false}
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-gray-900">
+                    {tx.type}
+                  </div>
+                </div>
 
-                        {/* Image with Gradient Overlay */}
-                        <div className="relative h-full">
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent z-10 opacity-60 group-hover:opacity-80 transition-opacity duration-500" />
-                          <Image
-                            src={tx.image}
-                            alt={tx.title}
-                            fill
-                            className="object-cover group-hover:scale-110 transition-transform duration-700"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Decorative shine effect */}
-                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent transform -skew-x-12 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
+                <div className="mt-3">
+                  <h3 className="inline-block bg-gradient-to-r from-gray-900 to-gray-900 bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-1 text-base font-medium text-gray-900 transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
+                    {tx.title}
+                  </h3>
+                  <p className="text-sm text-gray-600">{tx.location}</p>
+                </div>
               </SwiperSlide>
             ))}
           </Swiper>
+
+          <motion.div
+            aria-hidden
+            style={{ x: labelX, y: labelY, opacity: labelOpacity }}
+            className="pointer-events-none absolute left-0 top-0 z-20"
+          >
+            <span
+              className="block -translate-x-1/2 -translate-y-1/2 bg-gray-900 px-4 py-1.5 text-xs font-semibold uppercase text-white"
+            >
+              Drag
+            </span>
+          </motion.div>
         </motion.div>
       </div>
-
-      {/* Custom Pagination Styles */}
-      <style jsx global>{`
-        .swiper-pagination-bullet {
-          background: #9CA3AF;
-          opacity: 0.5;
-          width: 10px;
-          height: 10px;
-          transition: all 0.3s ease;
-        }
-        .swiper-pagination-bullet-active {
-          background: linear-gradient(to right, #2563EB, #9333EA);
-          opacity: 1;
-          width: 32px;
-          border-radius: 5px;
-        }
-      `}</style>
     </section>
   );
 };
