@@ -16,7 +16,7 @@ import {
   PropertyDocumentItem,
   ChatSession
 } from "../propertyChatApi";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import PreviousSessionsModal from "./PreviousSessionsModal";
 
 type Property = PropertyItem;

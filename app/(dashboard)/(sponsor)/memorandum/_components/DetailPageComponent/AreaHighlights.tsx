@@ -7,7 +7,7 @@ import { PiSparkle } from "react-icons/pi";
 import { FiUpload, FiEdit, FiCheck, FiX } from "react-icons/fi";
 import { useAuth } from "@/providers/AuthProvider";
 import SectionMarkdown from "./SectionMarkdown";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 //========== Area Highlights Component ===========
 

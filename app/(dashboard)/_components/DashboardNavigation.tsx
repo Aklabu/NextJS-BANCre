@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { RxHamburgerMenu } from "react-icons/rx";
 import { MdClose } from "react-icons/md";
 import { usePathname } from "next/navigation";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ProfileAvatar, { getProfilePhotoUrl } from "./ProfileAvatar";
 import { CiGrid42, CiSearch } from "react-icons/ci";
 import { FiFileText, FiLogOut, FiUpload, FiMessageCircle } from "react-icons/fi";
 import { FaRegChartBar } from "react-icons/fa";
@@ -183,7 +183,7 @@ const DashboardNavigation = ({ children }: NavbarProps) => {
             <div className="shrink-0 px-7 py-1">
               <Link href="/">
                 <Image
-                  src={"/logo/White_BANCre.png"}
+                  src={"/logo/White_BANCre_hd.png"}
                   alt="logo"
                   width={120}
                   height={50}
@@ -204,16 +204,12 @@ const DashboardNavigation = ({ children }: NavbarProps) => {
               <Dialog>
                 <DialogTrigger asChild>
                   <div className="flex items-center gap-3 ">
-                    <Avatar>
-                      <AvatarImage
-                        src={
-                          process.env.NEXT_PUBLIC_BASE_URL +
-                          (user?.profile_photo || "")
-                        }
-                        alt="profile"
-                      />
-                      <AvatarFallback>CN</AvatarFallback>
-                    </Avatar>
+                    <ProfileAvatar
+                      src={getProfilePhotoUrl(user?.profile_photo)}
+                      className="h-9 w-9"
+                      iconClassName="text-base"
+                      placeholderClassName="bg-white/10 text-white"
+                    />
                     <div>
                       <p
                         className="overflow-y-hidden"

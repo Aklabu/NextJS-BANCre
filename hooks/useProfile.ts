@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { getUserProfile, updateUserProfile, type UpdateProfileRequest } from "@/services/auth/profileService";
 import type { ProfileData } from "@/services/auth/profileService";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 interface UseProfileReturn {
   profile: ProfileData | null;

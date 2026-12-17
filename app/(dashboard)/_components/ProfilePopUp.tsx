@@ -8,16 +8,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { BsBuildings } from "react-icons/bs";
 import { FiShield } from "react-icons/fi";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import ProfileAvatar, { getProfilePhotoUrl } from "./ProfileAvatar";
 import ProfileInfo from "./ProfileInfo";
-import ChangePassword from "./ChangePassword";
+import ChangePassword, { CHANGE_PASSWORD_FORM_ID } from "./ChangePassword";
 import CompanyInfo from "./CompanyInfo";
 import { User } from "@/types/auth";
 import api from "@/lib/apiClient";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import { useRouter } from "next/navigation";
 
 
@@ -30,8 +30,7 @@ const options = [
 const ProfilePopUp = ({ user }: { user: User | null }) => {
     const [selectedOption, setSelectedOption] = useState("Profile");
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [success, setSuccess] = useState<string | null>(null);
+    const [passwordUpdating, setPasswordUpdating] = useState(false);
     const closeDialogRef = useRef<HTMLButtonElement>(null);
     const router = useRouter();
 
@@ -40,7 +39,8 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
     const [profileData, setProfileData] = useState<any>({
         first_name: user?.first_name || '',
         last_name: user?.last_name || '',
-        profileFile: null
+        profileFile: null,
+        removePhoto: false,
     });
 
     const [companyData, setCompanyData] = useState({
@@ -59,7 +59,9 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
             setProfileData((prev: any) => ({
                 ...prev,
                 ...data.profile,
-                profileFile: data.profileFile || prev?.profileFile
+                // null clears a cancelled upload
+                profileFile: data.profileFile ?? null,
+                removePhoto: !!data.removePhoto,
             }));
         }
         if (data?.company) {
@@ -68,31 +70,37 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
                 ...data.company
             }));
         }
-        if (data.profileFile) {
-            setProfileData((prev: any) => ({ ...prev, profileFile: data.profileFile }));
-        }
     }, []);
+
+    // Keep a pending upload/removal when switching tabs (ProfileInfo remounts)
+    const profileInfo = (
+        <ProfileInfo
+            key={user?.id}
+            user={user}
+            onDataChange={handleDataChange}
+            pendingFile={profileData.profileFile}
+            pendingRemove={profileData.removePhoto}
+        />
+    );
 
     let subsection;
     switch (selectedOption) {
         case "Profile":
-            subsection = <ProfileInfo key={user?.id} user={user} onDataChange={handleDataChange} />
+            subsection = profileInfo
             break;
         case "Company":
             subsection = <CompanyInfo key={user?.id} user={user} onDataChange={handleDataChange} />
             break;
         case "Security":
-            subsection = <ChangePassword />
+            subsection = <ChangePassword onLoadingChange={setPasswordUpdating} />
             break;
         default:
-            subsection = <ProfileInfo key={user?.id} user={user} onDataChange={handleDataChange} />
+            subsection = profileInfo
     }
 
     const handleUpdateProfile = async () => {
         try {
             setLoading(true);
-            setError(null);
-            setSuccess(null);
 
             const formDataToSend = new FormData();
 
@@ -114,10 +122,9 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
 
             if (profileData.profileFile instanceof File) {
                 formDataToSend.append('profile_photo', profileData.profileFile);
-            }
-
-            for (const pair of formDataToSend.entries()) {
-                console.log("key:", pair[0], "value:", pair[1]);
+            } else if (profileData.removePhoto) {
+                // Empty value clears the photo (backend must accept an empty profile_photo)
+                formDataToSend.append('profile_photo', '');
             }
 
             const response = await api.patch(`/api/accounts/profile/`, formDataToSend, {
@@ -129,7 +136,6 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
                 throw new Error(response.data?.message || 'Failed to update profile');
             }
 
-            setSuccess('Profile updated successfully!');
             toast.success('Profile updated successfully!');
 
             setTimeout(() => {
@@ -141,39 +147,38 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
 
         } catch (err: any) {
             console.error('Error updating profile:', err);
-            setError(err.response?.data?.message || 'Failed to update profile');
             toast.error(err.response?.data?.message || 'Failed to update profile');
         } finally {
             setLoading(false);
         }
     }
 
-    const rawBase = process.env.NEXT_PUBLIC_BASE_URL || "";
-    const imageSrc = user?.profile_photo
-        ? `${rawBase.replace(/\/$/, "")}/${user.profile_photo.replace(/^\//, "")}`
-        : null;
+    // Header photo follows pending changes: new upload > removed > saved photo
+    const pendingPreview = useMemo(
+        () => (profileData.profileFile instanceof File ? URL.createObjectURL(profileData.profileFile) : null),
+        [profileData.profileFile]
+    );
+    useEffect(() => () => { if (pendingPreview) URL.revokeObjectURL(pendingPreview); }, [pendingPreview]);
+    const imageSrc = pendingPreview ?? (profileData.removePhoto ? null : getProfilePhotoUrl(user?.profile_photo));
 
     return (
-        <DialogContent aria-describedby="profile-description" className="max-w-[750px] w-full bg-white rounded-xl border-0 outline-0 p-0">
-            <DialogHeader className="bg-[#0D4DA5] text-white p-3 lg:p-5 rounded-xl flex lg:flex-row items-center">
+        <DialogContent aria-describedby="profile-description" className="w-full max-w-[calc(100%-2rem)] sm:max-w-[820px] h-[min(720px,calc(100vh-2rem))] flex flex-col gap-4 bg-white rounded-xl border-0 outline-0 p-0 overflow-hidden">
+            <DialogHeader className="shrink-0 bg-[#0D4DA5] text-white p-3 lg:p-5 rounded-xl flex lg:flex-row items-center">
                 <DialogTitle>
-                    {imageSrc ? (
-                        <Avatar className="h-10 w-10 lg:h-16 lg:w-16">
-                            <AvatarImage src={imageSrc} alt="profile" />
-                        </Avatar>
-                    ) : (
-                        <div className="flex items-center justify-center rounded-full bg-white h-12 w-12 lg:h-20 lg:w-20">
-                            <GoPerson className="text-[#0D4DA5] text-lg lg:text-2xl" />
-                        </div>
-                    )}
+                    <ProfileAvatar
+                        src={imageSrc}
+                        className="h-12 w-12 lg:h-20 lg:w-20 ring-2 ring-white/70"
+                        iconClassName="text-lg lg:text-2xl"
+                        placeholderClassName="bg-white text-primary"
+                    />
                 </DialogTitle>
                 <div>
                     <p className="text-xl">{profileData.first_name || user?.first_name} {profileData.last_name || user?.last_name}</p>
                     <p>{companyData.position || "position"} at {companyData.company_name || "company name"}</p>
                 </div>
             </DialogHeader>
-            <div className="px-2 lg:px-5">
-                <div className={`inline-flex items-center gap-1 md:gap-3 lg:gap-5 bg-[#ECECF0] rounded-full ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
+            <div className="px-2 lg:px-5 flex-1 min-h-0 flex flex-col">
+                <div className={`self-start shrink-0 inline-flex items-center gap-1 md:gap-3 lg:gap-5 bg-[#ECECF0] rounded-full ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
                     {options.map((option) => (
                         <div
                             onClick={() => !loading && setSelectedOption(option.title)}
@@ -185,41 +190,42 @@ const ProfilePopUp = ({ user }: { user: User | null }) => {
                         </div>
                     ))}
                 </div>
-                <div className={`h-[380px] w-full overflow-y-auto ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
+                <div className={`flex-1 min-h-0 w-full overflow-y-auto ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
                     {subsection}
                 </div>
 
                 {loading && (
-                    <div className="text-center mt-3 p-3 bg-blue-50 rounded">
+                    <div className="shrink-0 text-center mt-3 p-3 bg-blue-50 rounded">
                         <p className="text-blue-600 text-sm font-medium">Processing your changes...</p>
-                    </div>
-                )}
-                {success && (
-                    <div className="text-green-600 text-sm mt-3 p-3 bg-green-50 rounded">
-                        <p className="font-medium">{success}</p>
-                    </div>
-                )}
-                {error && (
-                    <div className="text-red-500 text-sm mt-3 p-2 bg-red-50 rounded">
-                        {error}
                     </div>
                 )}
             </div>
 
-            <DialogFooter className={`p-5 ${selectedOption === "Security" ? "hidden" : ""}`}>
+            <DialogFooter className="shrink-0 p-5">
                 <DialogClose asChild>
                     <button ref={closeDialogRef} style={{ display: 'none' }} />
                 </DialogClose>
-                <DialogClose asChild disabled={loading}>
-                    <Button text="Cancel" className="button-outline" isDisabled={loading} />
+                <DialogClose asChild disabled={loading || passwordUpdating}>
+                    <Button text="Cancel" className="button-outline" isDisabled={loading || passwordUpdating} />
                 </DialogClose>
-                <Button
-                    text={loading ? "Processing..." : "Save Changes"}
-                    onClick={handleUpdateProfile}
-                    type="button"
-                    className="button-primary"
-                    isDisabled={loading}
-                />
+                {selectedOption === "Security" ? (
+                    // Submits the password form inside ChangePassword
+                    <Button
+                        text={passwordUpdating ? "Updating..." : "Update Password"}
+                        type="submit"
+                        form={CHANGE_PASSWORD_FORM_ID}
+                        className="button-primary"
+                        isDisabled={passwordUpdating}
+                    />
+                ) : (
+                    <Button
+                        text={loading ? "Processing..." : "Save Changes"}
+                        onClick={handleUpdateProfile}
+                        type="button"
+                        className="button-primary"
+                        isDisabled={loading}
+                    />
+                )}
             </DialogFooter>
         </DialogContent>
     );

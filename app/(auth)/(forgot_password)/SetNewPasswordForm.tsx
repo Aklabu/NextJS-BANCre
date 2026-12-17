@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/Button";
 import { useAuth } from "@/providers/AuthProvider";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 const formSchema = z
   .object({

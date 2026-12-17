@@ -4,7 +4,7 @@ import React from "react";
 import GMAP from "@/app/(dashboard)/_components/GMAP";
 import Button from "@/components/Button";
 import api from "@/lib/apiClient";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import type { PlaceData } from "./place-types";
 
 type PickPropertyLocationProps = {

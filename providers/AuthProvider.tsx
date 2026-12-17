@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import type { AuthContextType, User, AuthState, signup } from "@/types/auth";
 import { useRouter, usePathname } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 // Import authentication services
 import {

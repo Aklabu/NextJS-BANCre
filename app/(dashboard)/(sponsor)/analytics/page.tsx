@@ -16,7 +16,7 @@ import type {
   DocviewProperty,
   PropertyDocumentGroup,
 } from "./_components/docview-types";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 const getFileNameFromUrl = (url: string) => {
   const safeUrl = url.split("?")[0];

@@ -25,7 +25,7 @@ import {
   Edit,
   Share2,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import {
   fetchQuoteById,
   formatCurrency,

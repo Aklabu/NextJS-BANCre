@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Button from "@/components/Button";
 import { Upload, Lightbulb, X, FileText, FileSpreadsheet, File } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import { createProperty } from "../../_api/properties-api";
 import type { UploadedFileItem, PropertyData } from "./place-types";
 

@@ -13,7 +13,7 @@ import {
   LuFileText,
   LuExternalLink,
 } from "react-icons/lu";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import { fetchProperty } from "../../../_api/properties-api";
 import type { PropertyResponse } from "../../../_api/properties-api";
 

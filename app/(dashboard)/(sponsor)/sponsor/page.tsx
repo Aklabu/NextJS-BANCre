@@ -12,7 +12,7 @@ import StatusCard from "@/components/StatusCard";
 import GMAP from "../../_components/GMAP";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import api from "@/lib/apiClient";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 import {
   fetchSponsorDashboard,

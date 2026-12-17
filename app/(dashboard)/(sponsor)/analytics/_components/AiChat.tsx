@@ -20,7 +20,7 @@ import {
   deleteChatSession,
 } from "../_api/analytics-api";
 import type { ChatSession, ChatMessage } from "./docview-types";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 type View = "sessions" | "chat";
 

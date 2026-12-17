@@ -10,6 +10,8 @@ export type ButtonProps = {
   icon?: React.ReactNode;
   arrow?: boolean;
   isDisabled?: boolean;
+  /** id of a <form> to submit when this button is outside it */
+  form?: string;
 };
 
 const sizes = {
@@ -27,6 +29,7 @@ const Button = ({
   icon,
   arrow = false,
   isDisabled = false,
+  form,
 }: ButtonProps) => {
 
   
@@ -34,6 +37,7 @@ const Button = ({
     <button
       onClick={onClick}
       type={type}
+      form={form}
       disabled={isDisabled}
       className={`flex justify-center items-center gap-2 rounded-full transition-colors duration-300 
         active:scale-95 cursor-pointer ${sizes[size]} ${className} ${isDisabled ? 'opacity-80 cursor-not-allowed' : ''}`}

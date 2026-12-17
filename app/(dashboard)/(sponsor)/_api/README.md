@@ -84,7 +84,7 @@ function MyComponent() {
 
 ```typescript
 import { createLoanRequest, extractApiErrorMessage } from '../_api/loan-requests-api';
-import { toast } from 'sonner';
+import { toast } from "@/components/ui/notification";
 
 async function handleCreate() {
   try {

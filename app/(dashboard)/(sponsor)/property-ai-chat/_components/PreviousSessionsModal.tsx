@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { X, Clock, Trash2 } from "lucide-react";
 import { getPropertyChatSessions, deleteChatSession, ChatSession } from "../propertyChatApi";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 interface PreviousSessionsModalProps {
   isOpen: boolean;

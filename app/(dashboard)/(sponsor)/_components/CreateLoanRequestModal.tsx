@@ -15,7 +15,7 @@ import {
   extractApiErrorMessage,
   type SponsorLoanRequestItem,
 } from "../_api/loan-requests-api";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import { LuDollarSign, LuCalendar, LuPercent, LuBuilding2 } from "react-icons/lu";
 
 export interface PropertyOption {

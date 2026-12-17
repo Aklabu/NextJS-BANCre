@@ -15,7 +15,7 @@ import {
   Calendar,
   Percent,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import api from "@/lib/apiClient";
 import type { PropertyData, UploadedFileItem } from "./place-types";
 

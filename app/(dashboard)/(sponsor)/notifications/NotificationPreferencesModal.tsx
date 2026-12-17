@@ -13,7 +13,7 @@ import {
   updateNotificationPreferences,
   NotificationPreferences,
 } from "./notificationApi";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import { LuMail, LuLoader } from "react-icons/lu";
 import { IoCheckmark } from "react-icons/io5";
 

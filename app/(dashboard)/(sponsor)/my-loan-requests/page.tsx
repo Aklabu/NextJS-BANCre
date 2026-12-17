@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaPlus } from "react-icons/fa6";
 import { LuDollarSign } from "react-icons/lu";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 import {
   fetchLoanRequests,

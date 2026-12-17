@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Save, Send, Building2, Calculator, FileText, AlertCircle, CheckCircle } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import {
   fetchLoanRequestDetail,
   submitLoanQuote,

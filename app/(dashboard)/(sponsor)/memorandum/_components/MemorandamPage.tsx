@@ -7,7 +7,7 @@ import PropertyCard from "@/components/PropertyCard";
 import StatusCard from "@/components/StatusCard";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import api from "@/lib/apiClient";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 

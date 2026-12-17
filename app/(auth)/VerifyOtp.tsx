@@ -8,7 +8,7 @@ import Button from "@/components/Button";
 import Link from "next/link";
 import { useAuth } from "@/providers/AuthProvider";
 import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 const VerifyOtp: React.FC = () => {
   const [otp, setOtp] = useState("");

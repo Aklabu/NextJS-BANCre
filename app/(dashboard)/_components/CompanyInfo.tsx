@@ -3,6 +3,10 @@ import { useState, useEffect, useRef } from 'react';
 import { BsBuildings } from 'react-icons/bs';
 import { CiLocationOn } from 'react-icons/ci';
 import { MdEdit } from 'react-icons/md';
+import {
+    sectionClass, sectionTitleClass, sectionSubtitleClass, fieldGridClass,
+    labelClass, fieldBoxClass, inputClass, fieldIconClass, editButtonClass,
+} from './profileFormStyles';
 
 const CompanyInfo = ({ user, onDataChange }: { user: User | null; onDataChange?: (data: any) => void }) => {
     const [isEdit, setEdit] = useState<boolean>(false);
@@ -35,108 +39,67 @@ const CompanyInfo = ({ user, onDataChange }: { user: User | null; onDataChange?:
         }
     }, [formData]);
 
+    const field = (
+        id: keyof typeof formData,
+        label: string,
+        placeholder: string,
+        icon?: React.ReactNode,
+    ) => (
+        <div>
+            <label htmlFor={id} className={labelClass}>{label}</label>
+            <div className={fieldBoxClass(!isEdit)}>
+                {icon}
+                <input
+                    type="text"
+                    id={id}
+                    defaultValue={user?.company_information?.[id] ?? ""}
+                    onChange={handleInputChange}
+                    placeholder={placeholder}
+                    disabled={!isEdit}
+                    className={inputClass}
+                />
+            </div>
+        </div>
+    );
+
     return (
-        <div className='flex flex-col gap-5 mt-5'>
-            <form action="submit" className={`grid grid-cols-1 gap-5 p-4 rounded-lg transition-all ${
-                isEdit ? 'bg-blue-50 border-2 border-blue-300' : 'bg-transparent border-2 border-transparent'
-            }`}>
-                <div className='flex items-center justify-between'>
-                    <h1>Company Information</h1>
+        <div className='py-4'>
+            <section className={sectionClass(isEdit)}>
+                <div className='mb-5 flex items-start justify-between gap-4'>
+                    <div>
+                        <h2 className={sectionTitleClass}>Company Information</h2>
+                        <p className={sectionSubtitleClass}>Your company and role, and where the business is located.</p>
+                    </div>
                     <button
                         type='button'
                         onClick={() => setEdit(prev => !prev)}
-                        className={`p-2 rounded-full cursor-pointer transition-all ${
-                            isEdit ? 'bg-blue-500 text-white hover:bg-blue-600' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
-                        }`}
+                        title={isEdit ? 'Stop editing' : 'Edit'}
+                        aria-label={isEdit ? 'Stop editing' : 'Edit company information'}
+                        className={editButtonClass(isEdit)}
                     >
-                        <MdEdit className='text-lg' />
+                        <MdEdit className='text-base' />
                     </button>
                 </div>
-                <div className='flex flex-col'>
-                    <label htmlFor="company_name">Company Name</label>
-                    <span className='flex items-center gap-2 border border-[#99A1AF] py-2 px-3 rounded-xl'>
-                        <BsBuildings className='text-lg text-[#99A1AF]' />
-                        <input
-                            type="text"
-                            id='company_name'
-                            defaultValue={user?.company_information?.company_name ?? ""}
-                            onChange={handleInputChange}
-                            placeholder='Company Name'
-                            disabled={!isEdit}
-                            className='border-0 focus:outline-0'
-                        />
-                    </span>
-                </div>
 
-                <div className='flex flex-col'>
-                    <label htmlFor="position">Position/Title</label>
-                    <input
-                        type="text"
-                        id='position'
-                        defaultValue={user?.company_information?.position ?? ""}
-                        onChange={handleInputChange}
-                        placeholder='position at company'
-                        disabled={!isEdit}
-                        className='border border-[#99A1AF] focus:outline-[#99A1AF] py-2 px-3 rounded-xl'
-                    />
-                </div>
-                <hr className='text-[#0000001A]' />
-                <h1>Business Address</h1>
-                <div className='flex flex-col'>
-                    <label htmlFor="street_address">Street Address</label>
-                    <span className='flex items-center gap-2 bg-[#F3F3F5] py-2 px-3 rounded-xl'>
-                        <CiLocationOn className='text-lg text-[#99A1AF]' />
-                        <input
-                            type="text"
-                            id='street_address'
-                            defaultValue={user?.company_information?.street_address ?? ""}
-                            onChange={handleInputChange}
-                            placeholder='street address'
-                            disabled={!isEdit}
-                            className='border-0 focus:outline-0'
-                        />
-                    </span>
-                </div>
+                <form action="submit" className='flex flex-col gap-6'>
+                    <div className={fieldGridClass}>
+                        {field('company_name', 'Company Name', 'Company name', <BsBuildings className={fieldIconClass} />)}
+                        {field('position', 'Position / Title', 'e.g. Managing Partner')}
+                    </div>
 
-                <div className='grid grid-cols-3 gap-3'>
-                    <div className='flex flex-col'>
-                        <label htmlFor="city">City</label>
-                        <input
-                            type="text"
-                            id='city'
-                            defaultValue={user?.company_information?.city ?? ""}
-                            onChange={handleInputChange}
-                            placeholder='City'
-                            disabled={!isEdit}
-                            className='border-0 focus:outline-0 bg-[#F3F3F5] py-2 px-3 rounded-xl'
-                        />
+                    <div className='border-t border-gray-200 pt-5'>
+                        <h3 className='mb-4 text-sm font-semibold text-gray-900'>Business Address</h3>
+                        <div className='grid grid-cols-1 sm:grid-cols-6 gap-x-5 gap-y-4'>
+                            <div className='sm:col-span-6'>
+                                {field('street_address', 'Street Address', 'Street address', <CiLocationOn className={fieldIconClass} />)}
+                            </div>
+                            <div className='sm:col-span-3'>{field('city', 'City', 'City')}</div>
+                            <div className='sm:col-span-2'>{field('state', 'State', 'State')}</div>
+                            <div className='sm:col-span-1'>{field('zip_code', 'ZIP', 'ZIP')}</div>
+                        </div>
                     </div>
-                    <div className='flex flex-col'>
-                        <label htmlFor="state">State</label>
-                        <input
-                            type="text"
-                            id='state'
-                            defaultValue={user?.company_information?.state ?? ""}
-                            onChange={handleInputChange}
-                            placeholder='State'
-                            disabled={!isEdit}
-                            className='border-0 focus:outline-0 bg-[#F3F3F5] py-2 px-3 rounded-xl'
-                        />
-                    </div>
-                    <div className='flex flex-col'>
-                        <label htmlFor="zip_code">ZIP Code</label>
-                        <input
-                            type="text"
-                            id='zip_code'
-                            defaultValue={user?.company_information?.zip_code ?? ""}
-                            onChange={handleInputChange}
-                            placeholder='ZIP Code'
-                            disabled={!isEdit}
-                            className='border-0 focus:outline-0 bg-[#F3F3F5] py-2 px-3 rounded-xl'
-                        />
-                    </div>
-                </div>
-            </form>
+                </form>
+            </section>
         </div>
     );
 };

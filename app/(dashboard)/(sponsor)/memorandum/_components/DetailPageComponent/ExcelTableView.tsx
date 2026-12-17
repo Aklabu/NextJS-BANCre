@@ -4,7 +4,7 @@ import React, { useState, useMemo, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { MemorandumTableData } from "@/types/memorandum-detail";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import {
   FiDownload,
   FiCopy,

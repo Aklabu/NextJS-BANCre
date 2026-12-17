@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import DashboardStats from "./_components/DashboardStats";
 import AcceptedQuotesList from "./_components/AcceptedQuotesList";
 import PropertiesMap from "./_components/PropertiesMap";

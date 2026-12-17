@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { FiSearch } from "react-icons/fi";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import LoanRequestCard from "./LoanRequestCard";
 import LoanRequestsMapView from "./LoanRequestsMapView";
 import { LoanRequest, ViewMode } from "./types";

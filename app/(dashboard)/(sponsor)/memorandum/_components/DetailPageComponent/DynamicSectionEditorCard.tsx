@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { FiCheck, FiEdit, FiX, FiFileText } from "react-icons/fi";
 import { BsFileEarmarkSpreadsheet } from "react-icons/bs";
 import { Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import { useAuth } from "@/providers/AuthProvider";
 import SectionMarkdown from "./SectionMarkdown";
 import BlockRenderer from "./BlockRenderer";

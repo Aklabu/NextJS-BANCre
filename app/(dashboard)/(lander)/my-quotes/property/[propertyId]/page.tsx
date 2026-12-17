@@ -17,7 +17,7 @@ import {
   ExternalLink,
   ImageIcon
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import {
   fetchLenderPropertyDetail,
   normalizeImageUrl,

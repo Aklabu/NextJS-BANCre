@@ -30,7 +30,7 @@ import type {
   MemorandumTableData,
 } from "@/types/memorandum-detail";
 import api from "@/lib/apiClient";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import {
   Dialog,
   DialogContent,

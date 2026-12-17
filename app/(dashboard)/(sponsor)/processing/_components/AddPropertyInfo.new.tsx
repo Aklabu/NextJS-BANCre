@@ -4,7 +4,7 @@ import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import Button from "@/components/Button";
 import type { PlaceData, PropertyData } from "./place-types";
 import { createProperty } from "../../_api/properties-api";

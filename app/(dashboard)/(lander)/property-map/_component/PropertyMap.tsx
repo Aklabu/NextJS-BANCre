@@ -7,7 +7,7 @@ import { PropertyMapData } from "@/types/loan-request";
 import PropertyDetailsPanel from "./PropertyDetailsPanel";
 import PropertyMapComponent from "./PropertyMapComponent";
 import PropertyList from "./PropertyList";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import {
   FiSearch,
   FiRefreshCw,

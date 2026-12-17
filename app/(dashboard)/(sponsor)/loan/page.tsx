@@ -12,7 +12,7 @@ import Comparison from "./_components/Comparison";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import LoanQuotesTable from "./_components/LoanQuotesTable";
 import api from "@/lib/apiClient";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import type {
   LoanQuote,
 } from "./_components/loan-types";

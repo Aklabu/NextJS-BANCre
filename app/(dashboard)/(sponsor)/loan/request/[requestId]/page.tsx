@@ -20,7 +20,7 @@ import {
   Clock,
 } from "lucide-react";
 import { IoLocationOutline } from "react-icons/io5";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import type { LoanQuoteDetail } from "../../_components/loan-types";
 import {

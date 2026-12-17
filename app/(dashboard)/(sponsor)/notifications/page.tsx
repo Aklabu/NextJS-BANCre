@@ -21,7 +21,7 @@ import {
   deleteNotification,
   NotificationItem,
 } from "./notificationApi";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 
 type PendingNotificationAction =
   | { type: "mark-all-read" }

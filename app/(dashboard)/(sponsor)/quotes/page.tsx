@@ -8,7 +8,7 @@ import { useAuth } from "@/providers/AuthProvider";
 
 import LoanQuotesTable from "../loan/_components/LoanQuotesTable";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/notification";
 import type { LoanQuote } from "../loan/_components/loan-types";
 
 import {
