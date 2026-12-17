@@ -251,6 +251,7 @@ const AddPropertyInfo = ({
             images={imageUpload.images}
             onAddImages={imageUpload.addImages}
             onRemoveImage={imageUpload.removeImage}
+            onMoveImage={imageUpload.moveImage}
           />
         </div>
 

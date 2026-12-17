@@ -193,6 +193,19 @@ export const useImageUpload = (maxImages: number = 10, placePhotos?: string[]) =
     setImages((prev) => prev.filter((image) => image.id !== imageId));
   }, []);
 
+  const moveImage = useCallback((imageId: string, toIndex: number) => {
+    setImages((prev) => {
+      const fromIndex = prev.findIndex((image) => image.id === imageId);
+      if (fromIndex === -1) return prev;
+      const target = Math.max(0, Math.min(toIndex, prev.length - 1));
+      if (fromIndex === target) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  }, []);
+
   const getPlacePhotoUrls = useCallback((): string[] => {
     return images
       .filter((img): img is Extract<ImageItem, { source: "place" }> => img.source === "place")
@@ -209,6 +222,7 @@ export const useImageUpload = (maxImages: number = 10, placePhotos?: string[]) =
     images,
     addImages,
     removeImage,
+    moveImage,
     getPlacePhotoUrls,
     getUploadedFiles,
   };
