@@ -142,6 +142,43 @@ Match these in all new UI.
 Newest first. Add an entry for every change.
 
 ### 2026-12-18
+- **Property card redesign** (`components/PropertyCard.tsx`, used on the Memorandums page and the sponsor
+  dashboard) — `rounded-xl border-[#E5E7EB]` card with a 16:9 image (light top gradient only); property type
+  as a white chip and a memorandum status badge (Published emerald / Draft amber, only for those values);
+  delete is a white icon button that appears on hover; title and one-line address below the image; key facts
+  (units, area, occupancy, built, renovated, parking) in a bordered 3-column grid when present; footer with
+  "Added <date>", document count and a "View details →" link to `/property/<id>`. Removed a debug
+  `console.log` and the unused `Button` import; image fallback no longer resets state in an effect.
+- **Memorandums filter bar: status buttons, no Type** (`MemorandamPage.tsx`) — the Type filter is removed;
+  Status is a row of side-by-side buttons (All / Published / Draft / No memorandum, with counts) instead of
+  a dropdown (no border or background; active = blue text + blue count pill). Sort and Page dropdowns stay on the right.
+- **Memorandums filter bar in one row** (`MemorandamPage.tsx`) — search (320px) · Status · Type dropdowns
+  (+ Clear) on the left; "Sort" (Last added / First added / Name A–Z) and "Page" size (9/12/24/48) on the
+  right. Status tabs and the "Showing X of Y" line removed; status counts are in the Status options.
+  New local `FilterSelect`: a styled button (label + chevron, blue tint when a filter is active) with an
+  invisible native `<select>` over it for the menu.
+- **Memorandums page redesign + property filters** (`memorandum/_components/MemorandamPage.tsx`) — stat cards
+  with lucide icons in tinted squares (emojis removed); "My Properties" in a white card with a filter bar:
+  search (name/address), property type select, sort (newest / oldest / name), status tabs with counts
+  (All / Published / Draft / No memorandum), "Showing X of Y" + Clear filters, empty states. All property
+  pages are loaded and filtered/paginated on the client (9 per page). Card status now comes from the
+  memorandum's real `status` (before, any `memorandum_id` was shown as "published"). Unused `StatusCard`
+  import removed.
+- **Create Loan Request modal redesign** (`CreateLoanRequestModal.tsx`) — wider (`sm:max-w-[600px]`, was 720px at first); header and
+  footer separated by borders (footer `bg-gray-50`); "Property" and "Loan terms" sections; sentence-case labels;
+  white 44px inputs without number spinners, with unit suffixes (USD, months); selected property shown as an
+  address row with a type pill; amber callout + "Go to Memorandums" when nothing is published; LTV preset
+  chips (60–80%) — later removed, along with the amount/term helper text; summary strip (Amount / Term / LTV) once all are filled; primary `#0D4DA5` submit.
+- **Loan request: only published properties** (`CreateLoanRequestModal.tsx`) — the property dropdown lists
+  only properties whose memorandum is published (from `GET /api/memorandums/`, `status === "published"`,
+  matched by `property` id; all pages read). A preselected unpublished property is cleared. With none,
+  the select is disabled with a "Go to Memorandums" link. The backend rejects unpublished ones anyway.
+- **Create Loan Request modal** (`app/(dashboard)/(sponsor)/_components/CreateLoanRequestModal.tsx`) —
+  no more pre-filled values (was $5,000,000 / 36 months / 75% and the first property). Fields start
+  empty with "e.g." placeholders; helper text explains each field until a value is entered, then shows
+  the formatted amount / years / LTV. The form resets each time it opens; a property is preselected
+  only when `preselectedPropertyId` is passed. Rule: don't pre-fill user inputs with sample values —
+  use placeholders and helper text. Footer buttons have a 12px gap (`gap-3`; the old `sm:gap-0` removed it).
 - **Smaller photo buttons** (`ProfileInfo.tsx`) — Upload/Change Photo, Remove Photo and Undo are now
   32px tall with `text-xs` and smaller icons.
 - **Profile photo: remove + placeholder** — new `app/(dashboard)/_components/ProfileAvatar.tsx`
