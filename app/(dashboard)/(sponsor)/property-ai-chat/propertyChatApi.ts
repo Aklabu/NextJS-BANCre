@@ -113,16 +113,37 @@ export interface CreateSessionResponse {
 export interface SendMessageRequest {
   message: string;
   session_id?: number;
+  /** Limit the answer to one document. null = whole property. */
+  document_id?: number | null;
+}
+
+export interface SendMessageResult {
+  session_id: number;
+  reply: string;
+  /** The document the answer was limited to, or null for the whole property. */
+  document_id: number | null;
 }
 
 export interface SendMessageResponse {
   success: boolean;
   message: string;
-  data: {
-    session_id: number;
-    reply: string;
-  };
+  data: SendMessageResult;
 }
+
+export interface PropertyDocumentItem {
+  id: number;
+  file_url: string;
+  uploaded_at: string;
+  /** ready | partial | pending | processing | no_text | failed */
+  processing_status?: string;
+  processing_message?: string;
+}
+
+/** Only these statuses can be used to scope the AI chat. */
+export const CHATTABLE_DOCUMENT_STATUSES = ["ready", "partial"];
+
+export const isDocumentChattable = (doc: { processing_status?: string }) =>
+  !doc.processing_status || CHATTABLE_DOCUMENT_STATUSES.includes(doc.processing_status);
 
 export interface ChatMessage {
   id: number;
@@ -158,6 +179,50 @@ export interface ApiResponse<T> {
 
 // ==================== API FUNCTIONS ====================
 
+/** Read the signed-in user's role from localStorage (sponsor / lender). */
+function getUserRole(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const rawCreds = localStorage.getItem("userCredentials");
+    if (!rawCreds) return null;
+    const parsedCreds = JSON.parse(rawCreds);
+    const userData = parsedCreds?.user && typeof parsedCreds.user === "object"
+      ? parsedCreds.user
+      : parsedCreds;
+    return (userData?.customer_type || userData?.role || parsedCreds?.customer_type || parsedCreds?.role)?.toLowerCase() ?? null;
+  } catch (error) {
+    console.error("Failed to determine user role:", error);
+    return null;
+  }
+}
+
+const isLenderRole = (role: string | null) => role === "lender" || role === "lander";
+
+/**
+ * Documents of a property, for the viewer and the AI chat document picker.
+ * - Sponsors: GET /api/properties/<id>/files/  → data[]
+ * - Lenders:  GET /api/properties/lender/<id>/ → data.documents[]
+ * The item id is the value to send as document_id.
+ */
+export async function getChatDocuments(propertyId: number): Promise<PropertyDocumentItem[]> {
+  const isLender = isLenderRole(getUserRole());
+  const response = await api.get(
+    isLender ? `/api/properties/lender/${propertyId}/` : `/api/properties/${propertyId}/files/`
+  );
+  const payload = response.data?.data ?? response.data;
+  const list: unknown = isLender ? payload?.documents : payload;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item) => typeof item?.id === "number")
+    .map((item) => ({
+      id: item.id,
+      file_url: item.file_url || item.file || "",
+      uploaded_at: item.uploaded_at || item.created_at || "",
+      processing_status: item.processing_status,
+      processing_message: item.processing_message || "",
+    }));
+}
+
 /**
  * 1. GET /api/properties/ (Sponsors) or GET /api/properties/map/ (Lenders)
  * Get paginated list of all properties accessible by the authenticated user
@@ -174,24 +239,8 @@ export async function getProperties(
   page_size: number = 10
 ): Promise<PaginatedPropertiesResponse> {
   try {
-    // Determine user role from localStorage
-    let userRole: string | null = null;
-    if (typeof window !== 'undefined') {
-      try {
-        const rawCreds = localStorage.getItem("userCredentials");
-        if (rawCreds) {
-          const parsedCreds = JSON.parse(rawCreds);
-          const userData = parsedCreds?.user && typeof parsedCreds.user === "object"
-            ? parsedCreds.user
-            : parsedCreds;
-          userRole = (userData?.customer_type || userData?.role || parsedCreds?.customer_type || parsedCreds?.role)?.toLowerCase();
-        }
-      } catch (error) {
-        console.error("Failed to determine user role:", error);
-      }
-    }
-
-    const isLender = userRole === "lender" || userRole === "lander";
+    const userRole = getUserRole();
+    const isLender = isLenderRole(userRole);
     
     console.log("Fetching properties for role:", userRole);
     
@@ -446,12 +495,14 @@ export async function deleteChatSession(
 export async function sendPropertyMessage(
   propertyId: number,
   message: string,
-  sessionId?: number
-): Promise<{ session_id: number; reply: string }> {
+  sessionId?: number,
+  documentId?: number | null
+): Promise<SendMessageResult> {
   try {
     const payload: SendMessageRequest = {
       message,
-      ...(sessionId && { session_id: sessionId })
+      ...(sessionId && { session_id: sessionId }),
+      document_id: documentId ?? null,
     };
     
     const response = await api.post<SendMessageResponse>(
@@ -463,14 +514,16 @@ export async function sendPropertyMessage(
     
     // Check if response.data.data exists and has the expected structure
     if (response.data && response.data.data) {
-      return response.data.data;
+      return { ...response.data.data, document_id: response.data.data.document_id ?? null };
     }
-    
+
     // If response.data directly contains session_id and reply
     if (response.data && 'session_id' in response.data && 'reply' in response.data) {
+      const raw = response.data as unknown as Record<string, unknown>;
       return {
-        session_id: response.data.session_id as number,
-        reply: response.data.reply as string
+        session_id: raw.session_id as number,
+        reply: raw.reply as string,
+        document_id: (raw.document_id as number | null | undefined) ?? null,
       };
     }
     

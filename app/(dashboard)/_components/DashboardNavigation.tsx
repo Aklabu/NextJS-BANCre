@@ -58,7 +58,7 @@ const sponsor: LinkProps = [
     icon: <FiUpload className="text-lg" />,
   },
   {
-    text: "Document Viewer & AI Analyst",
+    text: "Document Viewer\n& AI Analyst",
     href: "/property-ai-chat",
     icon: <FiMessageCircle className="text-lg" />,
   },
@@ -86,7 +86,7 @@ const lander: LinkProps = [
     icon: <FaRegChartBar className="text-lg" />,
   },
   {
-    text: "Document Viewer & AI Analyst",
+    text: "Document Viewer\n& AI Analyst",
     href: "/property-ai-chat",
     icon: <FiMessageCircle className="text-lg" />,
   },
@@ -239,7 +239,7 @@ const DashboardNavigation = ({ children }: NavbarProps) => {
                   key={idx}
                 >
                   {link.icon && <span>{link.icon}</span>}
-                  <Link href={link.href}>{link.text}</Link>
+                  <Link href={link.href} className="whitespace-pre-line">{link.text}</Link>
                 </div>
               ))}
             </div>

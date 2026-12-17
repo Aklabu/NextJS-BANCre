@@ -2,32 +2,71 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { FileText } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import Preview from "../../analytics/_components/Preview";
-import { fetchPropertyDocuments } from "../../analytics/_api/analytics-api";
-import type { DocviewDocument } from "../../analytics/_components/docview-types";
-import { 
-  getProperties, 
-  PropertyItem, 
-  createChatSession, 
+import {
+  getProperties,
+  PropertyItem,
+  createChatSession,
   sendPropertyMessage,
   getSessionMessages,
-  ChatSession 
+  getChatDocuments,
+  isDocumentChattable,
+  PropertyDocumentItem,
+  ChatSession
 } from "../propertyChatApi";
 import { toast } from "sonner";
 import PreviousSessionsModal from "./PreviousSessionsModal";
 
 type Property = PropertyItem;
-
+type ChatDocument = PropertyDocumentItem;
 const SUGGESTED_PROMPTS = [
   "Summarize this document",
   "What are the key risks?",
   "List the important dates",
 ];
 
+const STATUS_LABELS: Record<string, { label: string; className: string }> = {
+  partial: { label: "Partial", className: "bg-amber-50 text-amber-700" },
+  pending: { label: "Processing", className: "bg-gray-100 text-gray-600" },
+  processing: { label: "Processing", className: "bg-gray-100 text-gray-600" },
+  no_text: { label: "No text", className: "bg-red-50 text-red-600" },
+  failed: { label: "Failed", className: "bg-red-50 text-red-600" },
+};
+
+const getUnavailableReason = (doc: ChatDocument) =>
+  doc.processing_status === "pending" || doc.processing_status === "processing"
+    ? "This document is still being processed."
+    : "This document has no readable text.";
+
+/** Compact Markdown styling for AI replies in the narrow chat panel. */
+const MARKDOWN_CLASSES = [
+  "text-xs leading-relaxed text-gray-800 break-words",
+  "[&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+  "[&_h1]:text-sm [&_h1]:font-bold [&_h1]:text-gray-900 [&_h1]:mt-3 [&_h1]:mb-1.5",
+  "[&_h2]:text-[13px] [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h2]:mt-3 [&_h2]:mb-1",
+  "[&_h3]:text-xs [&_h3]:font-semibold [&_h3]:text-gray-900 [&_h3]:mt-2.5 [&_h3]:mb-1",
+  "[&_p]:my-1.5",
+  "[&_ul]:list-disc [&_ul]:pl-4 [&_ul]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:my-1.5",
+  "[&_li]:my-0.5 [&_li>ul]:my-0.5 [&_li>ol]:my-0.5",
+  "[&_strong]:font-semibold [&_strong]:text-gray-900",
+  "[&_a]:text-blue-600 [&_a]:underline",
+  "[&_code]:rounded [&_code]:bg-white [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[11px]",
+  "[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-white [&_pre]:p-2",
+  "[&_blockquote]:border-l-2 [&_blockquote]:border-gray-300 [&_blockquote]:pl-2 [&_blockquote]:text-gray-600",
+  "[&_hr]:my-2.5 [&_hr]:border-gray-300",
+  "[&_table]:w-full [&_table]:border-collapse [&_table]:text-[11px]",
+  "[&_th]:border [&_th]:border-gray-300 [&_th]:bg-white [&_th]:px-1.5 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold",
+  "[&_td]:border [&_td]:border-gray-300 [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-top",
+].join(" ");
+
 type Message = {
   id: string;
   sender: "user" | "assistant";
   content: string;
+  /** For replies: which document the answer used, or "All documents". */
+  scopeLabel?: string;
 };
 
 export default function PropertyAIChat() {
@@ -42,9 +81,9 @@ export default function PropertyAIChat() {
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [documents, setDocuments] = useState<DocviewDocument[]>([]);
+  const [documents, setDocuments] = useState<ChatDocument[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
-  const [selectedDocument, setSelectedDocument] = useState<DocviewDocument | null>(null);
+  const [selectedDocument, setSelectedDocument] = useState<ChatDocument | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [isPreviousSessionsModalOpen, setIsPreviousSessionsModalOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
@@ -97,7 +136,7 @@ export default function PropertyAIChat() {
     }
     let cancelled = false;
     setDocumentsLoading(true);
-    fetchPropertyDocuments(selectedProperty.id)
+    getChatDocuments(selectedProperty.id)
       .then((docs) => {
         if (!cancelled) {
           setDocuments(docs);
@@ -108,7 +147,7 @@ export default function PropertyAIChat() {
         console.error("Failed to fetch property documents:", error);
         if (!cancelled) {
           setDocuments([]);
-          toast.error("Failed to load property documents");
+          toast.error(error?.response?.data?.message || "Failed to load property documents");
         }
       })
       .finally(() => {
@@ -207,14 +246,20 @@ export default function PropertyAIChat() {
     setIsPreviousSessionsModalOpen(true);
   };
 
-  const handleDownloadDocument = (doc: DocviewDocument) => {
+  const handleDownloadDocument = (doc: { file_url: string }) => {
     if (doc.file_url) window.open(doc.file_url, "_blank", "noopener,noreferrer");
   };
 
+  // The AI always answers from the open document only
+  // The AI always answers from the open document only
+  const scopedDocument =
+    selectedDocument && isDocumentChattable(selectedDocument) ? selectedDocument : null;
+
   const handleSendMessage = async (overrideText?: string) => {
     const text = (overrideText ?? inputMessage).trim();
-    if (!text || !selectedProperty || isTyping) return;
+    if (!text || !selectedProperty || !scopedDocument || isTyping) return;
     const inputMessageText = text;
+    const documentIdForRequest = scopedDocument.id;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -231,7 +276,8 @@ export default function PropertyAIChat() {
       const response = await sendPropertyMessage(
         selectedProperty.id,
         inputMessageText,
-        currentSessionId || undefined
+        currentSessionId || undefined,
+        documentIdForRequest
       );
 
       console.log("Full API response:", response);
@@ -250,36 +296,48 @@ export default function PropertyAIChat() {
       }
 
       // Add AI response to messages
+      const answeredDoc =
+        response.document_id != null
+          ? documents.find((d) => d.id === response.document_id)
+          : null;
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         sender: "assistant",
         content: response.reply,
+        scopeLabel: answeredDoc
+          ? getDocumentName(answeredDoc)
+          : response.document_id != null
+            ? `Document #${response.document_id}`
+            : "All documents",
       };
 
       setMessages((prev) => [...prev, aiMessage]);
-      console.log("Message sent successfully:", response);
     } catch (error: any) {
       console.error("Failed to send message:", error);
-      
-      // Provide specific error messages based on status code
-      let errorMessage = "Failed to send message";
-      
-      if (error?.response?.status === 503) {
-        errorMessage = "Backend service is unavailable. Please ensure the API server is running.";
-      } else if (error?.response?.status === 401) {
-        errorMessage = "Authentication failed. Please sign in again.";
-      } else if (error?.response?.status === 404) {
-        errorMessage = "Property or endpoint not found.";
-      } else if (error?.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
-      
-      toast.error(errorMessage);
-      
-      // Remove the user message if sending failed
+
+      const status: number | undefined = error?.response?.status;
+      const serverMessage: string | undefined = error?.response?.data?.message;
+      const fieldErrors = error?.response?.data?.errors;
+
+      // Remove the unsent message and give the text back so it can be edited or resent
       setMessages((prev) => prev.filter((msg) => msg.id !== userMessage.id));
+      setInputMessage(inputMessageText);
+
+      if (status === 503) {
+        toast.error(serverMessage || "AI service is temporarily unavailable. Please try again.", {
+          action: { label: "Retry", onClick: () => handleSendMessage(inputMessageText) },
+        });
+      } else if (status === 401) {
+        toast.error("Your session has expired. Please sign in again.");
+      } else if (status === 400 && fieldErrors && typeof fieldErrors === "object") {
+        const firstError = Object.values(fieldErrors as Record<string, string[]>)
+          .flat()
+          .find(Boolean);
+        toast.error(firstError || serverMessage || "Invalid request.");
+      } else {
+        // 403 / 404 / 422 and anything else: show the backend's message as-is
+        toast.error(serverMessage || error?.message || "Failed to send message");
+      }
     } finally {
       setIsTyping(false);
     }
@@ -294,15 +352,14 @@ export default function PropertyAIChat() {
       )
     : [];
 
-  const getDocumentName = (doc: DocviewDocument) => {
-    if (doc.name) return doc.name;
+  function getDocumentName(doc: ChatDocument) {
     try {
       const path = new URL(doc.file_url).pathname;
       return decodeURIComponent(path.split("/").pop() || "") || `Document #${doc.id}`;
     } catch {
       return doc.file_url.split("/").pop()?.split("?")[0] || `Document #${doc.id}`;
     }
-  };
+  }
 
   return (
     <div className="flex h-[calc(100vh-120px)] flex-col bg-[#F3F4F6]">
@@ -400,22 +457,35 @@ export default function PropertyAIChat() {
                 <p className="px-3 py-4 text-sm text-gray-500">No documents for this property</p>
               ) : (
                 <ul className="pb-2">
-                  {documents.map((doc) => (
-                    <li key={doc.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDocument(doc)}
-                        className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                          selectedDocument?.id === doc.id ? "bg-blue-50" : "hover:bg-gray-50"
-                        }`}
-                      >
-                        <FileText size={14} className="shrink-0 text-blue-600" />
-                        <span className="truncate text-xs text-gray-800" title={getDocumentName(doc)}>
-                          {getDocumentName(doc)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                  {documents.map((doc) => {
+                    const status = doc.processing_status
+                      ? STATUS_LABELS[doc.processing_status]
+                      : undefined;
+                    return (
+                      <li key={doc.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDocument(doc)}
+                          title={doc.processing_message || getDocumentName(doc)}
+                          className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
+                            selectedDocument?.id === doc.id ? "bg-blue-50" : "hover:bg-gray-50"
+                          }`}
+                        >
+                          <FileText size={14} className="shrink-0 text-blue-600" />
+                          <span className="truncate text-xs text-gray-800 flex-1 min-w-0">
+                            {getDocumentName(doc)}
+                          </span>
+                          {status && (
+                            <span
+                              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${status.className}`}
+                            >
+                              {status.label}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </>
@@ -447,6 +517,24 @@ export default function PropertyAIChat() {
         <div className="px-3 pt-3 pb-2">
           <h2 className="text-sm font-semibold text-gray-900">AI Analyst</h2>
           <p className="text-xs text-gray-500 mt-1">Ask questions about your documents.</p>
+
+          <p
+            className={`mt-2 text-[11px] truncate ${
+              selectedDocument && !scopedDocument ? "text-amber-700" : "text-gray-500"
+            }`}
+            title={selectedDocument ? getDocumentName(selectedDocument) : undefined}
+          >
+            {scopedDocument ? (
+              <>Answering from: <span className="font-medium text-gray-700">{getDocumentName(scopedDocument)}</span></>
+            ) : selectedDocument ? (
+              <>{getUnavailableReason(selectedDocument)} Chat is unavailable for it.</>
+            ) : (
+              <>Select a document to start asking questions.</>
+            )}
+          </p>
+          {scopedDocument?.processing_status === "partial" && scopedDocument.processing_message && (
+            <p className="mt-1 text-[11px] text-amber-700">{scopedDocument.processing_message}</p>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
@@ -455,7 +543,7 @@ export default function PropertyAIChat() {
               <button
                 key={prompt}
                 type="button"
-                disabled={!selectedProperty}
+                disabled={!scopedDocument}
                 onClick={() => handleSendMessage(prompt)}
                 className="block w-full rounded-lg border border-gray-200 px-3 py-2.5 text-left text-xs text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -469,14 +557,37 @@ export default function PropertyAIChat() {
                   key={message.id}
                   className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  <div
-                    className={`max-w-[90%] px-3 py-2 rounded-lg text-xs whitespace-pre-wrap ${
-                      message.sender === "user"
-                        ? "bg-[#0D4DA5] text-white"
-                        : "bg-gray-100 text-gray-900"
-                    }`}
-                  >
-                    {message.content}
+                  <div className="max-w-[90%]">
+                    {message.sender === "user" ? (
+                      <div className="px-3 py-2 rounded-lg text-xs whitespace-pre-wrap bg-[#0D4DA5] text-white">
+                        {message.content}
+                      </div>
+                    ) : (
+                      <div className={`px-3 py-2.5 rounded-lg bg-gray-100 ${MARKDOWN_CLASSES}`}>
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            a: ({ children, ...props }) => (
+                              <a {...props} target="_blank" rel="noopener noreferrer">
+                                {children}
+                              </a>
+                            ),
+                            table: ({ children }) => (
+                              <div className="my-2 overflow-x-auto">
+                                <table>{children}</table>
+                              </div>
+                            ),
+                          }}
+                        >
+                          {message.content}
+                        </ReactMarkdown>
+                      </div>
+                    )}
+                    {message.scopeLabel && (
+                      <p className="mt-0.5 truncate text-[10px] text-gray-400" title={message.scopeLabel}>
+                        From: {message.scopeLabel}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}
@@ -496,9 +607,9 @@ export default function PropertyAIChat() {
           <div className="flex gap-1.5">
             <input
               type="text"
-              placeholder="Ask about the documents..."
+              placeholder="Ask about this document..."
               value={inputMessage}
-              disabled={!selectedProperty}
+              disabled={!scopedDocument}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSendMessage();
@@ -507,7 +618,7 @@ export default function PropertyAIChat() {
             />
             <button
               onClick={() => handleSendMessage()}
-              disabled={!inputMessage.trim() || !selectedProperty || isTyping}
+              disabled={!inputMessage.trim() || !scopedDocument || isTyping}
               className="px-3.5 py-2 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
             >
               Send
