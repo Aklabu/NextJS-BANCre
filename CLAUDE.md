@@ -142,6 +142,13 @@ Match these in all new UI.
 Newest first. Add an entry for every change.
 
 ### 2026-12-18
+- **Property details page redesign** (`property/[id]/_components/PropertyDetailsPage.tsx`) — breadcrumb;
+  header with type pill, memorandum status pill, name, address and actions (View on map, View/Generate
+  memorandum); two columns: main (gallery with cover first, prev/next arrows, counter and thumbnail strip;
+  "Property facts" grid with icons and "—" for missing values; Documents list with file-type tile and
+  icon-only open button; Location map with "Get directions") and a sticky sidebar (memorandum CTA card,
+  Overview: type / photos / documents / created / updated, Coordinates + place ID). Cards use
+  `rounded-xl border-[#E5E7EB]` with a bordered header row. Error / not-found / loading states restyled.
 - **Property card redesign** (`components/PropertyCard.tsx`, used on the Memorandums page and the sponsor
   dashboard) — `rounded-xl border-[#E5E7EB]` card with a 16:9 image (light top gradient only); property type
   as a white chip and a memorandum status badge (Published emerald / Draft amber, only for those values);
