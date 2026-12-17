@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MessageCircle, Trash2 } from "lucide-react";
+import { FileText } from "lucide-react";
+import Preview from "../../analytics/_components/Preview";
+import { fetchPropertyDocuments } from "../../analytics/_api/analytics-api";
+import type { DocviewDocument } from "../../analytics/_components/docview-types";
 import { 
   getProperties, 
   PropertyItem, 
@@ -15,7 +18,11 @@ import PreviousSessionsModal from "./PreviousSessionsModal";
 
 type Property = PropertyItem;
 
-type Chat = ChatSession;
+const SUGGESTED_PROMPTS = [
+  "Summarize this document",
+  "What are the key risks?",
+  "List the important dates",
+];
 
 type Message = {
   id: string;
@@ -33,74 +40,89 @@ export default function PropertyAIChat() {
   const [isTyping, setIsTyping] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [documents, setDocuments] = useState<DocviewDocument[]>([]);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [selectedDocument, setSelectedDocument] = useState<DocviewDocument | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [isPreviousSessionsModalOpen, setIsPreviousSessionsModalOpen] = useState(false);
-  const propertyListRef = useRef<HTMLDivElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
 
-  // Fetch properties from API
-  const fetchProperties = useCallback(async (page: number, append: boolean = false) => {
+  // Fetch all properties once (used as the search source)
+  const fetchAllProperties = useCallback(async () => {
     try {
-      if (append) {
-        setLoadingMore(true);
-      } else {
-        setLoading(true);
+      setLoading(true);
+      const all: Property[] = [];
+      let page = 1;
+      // Walk all pages so search covers every property
+      while (true) {
+        const response = await getProperties(page, 100);
+        all.push(...response.results);
+        setTotalCount(response.count);
+        if (!response.next || response.results.length === 0) break;
+        page += 1;
       }
-      
-      console.log(`Fetching properties - Page: ${page}, Append: ${append}`);
-      const response = await getProperties(page, 10); // Fetch 10 properties per page
-      console.log("Received response:", response);
-      
-      if (append) {
-        setProperties((prev) => [...prev, ...response.results]);
-      } else {
-        setProperties(response.results);
-      }
-      
-      setTotalCount(response.count);
-      setHasMore(response.next !== null);
-      setCurrentPage(page);
-      
-      console.log(`Loaded ${response.results.length} properties. Total: ${response.count}, Has more: ${response.next !== null}`);
+      setProperties(all);
     } catch (error: any) {
       console.error("Failed to fetch properties:", error);
-      console.error("Error details:", error?.response?.data);
-      if (!append) {
-        toast.error(error?.response?.data?.message || "Failed to load properties");
-        setProperties([]);
-      }
+      toast.error(error?.response?.data?.message || "Failed to load properties");
+      setProperties([]);
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
   }, []);
 
-  // Initial fetch
   useEffect(() => {
-    fetchProperties(1, false);
-  }, [fetchProperties]);
+    fetchAllProperties();
+  }, [fetchAllProperties]);
 
-  // Handle scroll for infinite loading
-  const handleScroll = useCallback(() => {
-    if (!propertyListRef.current || loadingMore || !hasMore || loading) return;
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
 
-    const { scrollTop, scrollHeight, clientHeight } = propertyListRef.current;
-    
-    // Load more when user scrolls to bottom (with 50px threshold)
-    if (scrollHeight - scrollTop - clientHeight < 50) {
-      fetchProperties(currentPage + 1, true);
+  // Load documents for the selected property
+  useEffect(() => {
+    setSelectedDocument(null);
+    if (!selectedProperty) {
+      setDocuments([]);
+      return;
     }
-  }, [currentPage, hasMore, loadingMore, loading, fetchProperties]);
-
-  // Mock data for chats (will be replaced with API later)
-
-  const [chats, setChats] = useState<Chat[]>([]);
+    let cancelled = false;
+    setDocumentsLoading(true);
+    fetchPropertyDocuments(selectedProperty.id)
+      .then((docs) => {
+        if (!cancelled) {
+          setDocuments(docs);
+          setSelectedDocument(docs[0] ?? null);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to fetch property documents:", error);
+        if (!cancelled) {
+          setDocuments([]);
+          toast.error("Failed to load property documents");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDocumentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProperty]);
 
   const handlePropertySelect = (property: Property) => {
     setSelectedProperty(property);
+    setSearchQuery("");
+    setIsDropdownOpen(false);
     // Reset chat when switching properties
     setMessages([]);
     setCurrentSessionId(null);
@@ -134,10 +156,6 @@ export default function PropertyAIChat() {
       
       toast.error(errorMessage);
     }
-  };
-
-  const handleDeleteChat = (chatId: number) => {
-    setChats(chats.filter((chat) => chat.id !== chatId));
   };
 
   const handleSelectSession = async (session: ChatSession) => {
@@ -189,13 +207,19 @@ export default function PropertyAIChat() {
     setIsPreviousSessionsModalOpen(true);
   };
 
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || !selectedProperty) return;
+  const handleDownloadDocument = (doc: DocviewDocument) => {
+    if (doc.file_url) window.open(doc.file_url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleSendMessage = async (overrideText?: string) => {
+    const text = (overrideText ?? inputMessage).trim();
+    if (!text || !selectedProperty || isTyping) return;
+    const inputMessageText = text;
 
     const userMessage: Message = {
       id: Date.now().toString(),
       sender: "user",
-      content: inputMessage,
+      content: inputMessageText,
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -206,7 +230,7 @@ export default function PropertyAIChat() {
       // Send message to API
       const response = await sendPropertyMessage(
         selectedProperty.id,
-        inputMessage,
+        inputMessageText,
         currentSessionId || undefined
       );
 
@@ -261,16 +285,39 @@ export default function PropertyAIChat() {
     }
   };
 
-  const filteredProperties = (properties || []).filter((property) =>
-    property.property_name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const filteredProperties = trimmedQuery
+    ? (properties || []).filter(
+        (property) =>
+          property.property_name?.toLowerCase().includes(trimmedQuery) ||
+          property.property_address?.toLowerCase().includes(trimmedQuery)
+      )
+    : [];
+
+  const getDocumentName = (doc: DocviewDocument) => {
+    if (doc.name) return doc.name;
+    try {
+      const path = new URL(doc.file_url).pathname;
+      return decodeURIComponent(path.split("/").pop() || "") || `Document #${doc.id}`;
+    } catch {
+      return doc.file_url.split("/").pop()?.split("?")[0] || `Document #${doc.id}`;
+    }
+  };
 
   return (
-    <div className="flex h-[calc(100vh-120px)] gap-4 bg-[#F3F4F6]">
-      {/* Left Sidebar - Properties */}
-      <div className="w-80 bg-white rounded-lg shadow-sm flex flex-col">
-        {/* Header */}
-        <div className="p-6 pb-3 border-b border-gray-200">
+    <div className="flex h-[calc(100vh-120px)] flex-col bg-[#F3F4F6]">
+      {/* Page Header */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
+        <h1 className="text-xl font-bold text-gray-900">Document Viewer &amp; AI Analyst</h1>
+        <p className="text-xs text-gray-600 mt-0.5">
+          Review documents and get AI-powered insights
+        </p>
+      </div>
+
+      <div className="flex flex-1 min-h-0 gap-3 p-3">
+      {/* Left Sidebar - Properties & Documents */}
+      <div className="w-[250px] shrink-0 bg-white rounded-lg shadow-sm flex flex-col min-h-0">
+        <div className="px-5 pt-5 pb-3 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900 mb-0.5">
             Your properties
           </h2>
@@ -279,196 +326,213 @@ export default function PropertyAIChat() {
 
         {/* Search */}
         <div className="p-4 border-b border-gray-200">
-          <input
-            type="text"
-            placeholder="Search properties..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <div ref={searchBoxRef} className="relative">
+            <input
+              type="text"
+              placeholder="Search properties..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setIsDropdownOpen(e.target.value.trim().length > 0);
+              }}
+              onFocus={() => setIsDropdownOpen(searchQuery.trim().length > 0)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setIsDropdownOpen(false);
+                if (e.key === "Enter" && filteredProperties.length > 0) {
+                  handlePropertySelect(filteredProperties[0]);
+                }
+              }}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+
+            {isDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                {loading ? (
+                  <p className="px-4 py-3 text-sm text-gray-500">Loading properties...</p>
+                ) : filteredProperties.length === 0 ? (
+                  <p className="px-4 py-3 text-sm text-gray-500">No properties found</p>
+                ) : (
+                  filteredProperties.map((property) => (
+                    <button
+                      type="button"
+                      key={property.id}
+                      onClick={() => handlePropertySelect(property)}
+                      className={`block w-full px-4 py-2.5 text-left hover:bg-gray-50 border-b border-gray-100 last:border-b-0 ${
+                        selectedProperty?.id === property.id ? "bg-blue-50" : ""
+                      }`}
+                    >
+                      <span className="block truncate text-sm font-medium text-gray-900">
+                        {property.property_name}
+                      </span>
+                      <span className="block truncate text-xs text-gray-500">
+                        {property.property_address}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Properties List */}
-        <div 
-          ref={propertyListRef}
-          onScroll={handleScroll}
-          className="flex-1 overflow-y-auto"
-        >
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <p className="text-sm text-gray-500">Loading properties...</p>
-            </div>
-          ) : filteredProperties.length === 0 ? (
-            <div className="flex items-center justify-center py-8">
-              <p className="text-sm text-gray-500">No properties found</p>
-            </div>
-          ) : (
+        {/* Selected Property + Documents */}
+        <div className="flex-1 overflow-y-auto">
+          {selectedProperty ? (
             <>
-              {filteredProperties.map((property) => (
-                <div
-                  key={property.id}
-                  className={`p-4 border-b border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors ${
-                    selectedProperty?.id === property.id
-                      ? "bg-blue-50 border-l-4 border-l-blue-600"
-                      : ""
-                  }`}
-                  onClick={() => handlePropertySelect(property)}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-sm text-gray-900 truncate">
-                        {property.property_name}
-                      </h3>
-                      <p className="text-xs text-gray-500 truncate">
-                        {property.property_address}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {loadingMore && (
-                <div className="flex items-center justify-center py-4">
-                  <p className="text-xs text-gray-500">Loading more properties...</p>
-                </div>
+              <div className="px-3 pt-4 pb-3 border-b border-gray-200">
+                <h3 className="font-semibold text-sm text-gray-900 truncate">
+                  {selectedProperty.property_name}
+                </h3>
+                <p className="text-xs text-gray-400 mt-1 line-clamp-2">
+                  {selectedProperty.property_address}
+                </p>
+              </div>
+
+              <div className="px-3 pt-3 pb-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Documents{!documentsLoading && ` (${documents.length})`}
+                </p>
+              </div>
+
+              {documentsLoading ? (
+                <p className="px-3 py-4 text-sm text-gray-500">Loading documents...</p>
+              ) : documents.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-gray-500">No documents for this property</p>
+              ) : (
+                <ul className="pb-2">
+                  {documents.map((doc) => (
+                    <li key={doc.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDocument(doc)}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
+                          selectedDocument?.id === doc.id ? "bg-blue-50" : "hover:bg-gray-50"
+                        }`}
+                      >
+                        <FileText size={14} className="shrink-0 text-blue-600" />
+                        <span className="truncate text-xs text-gray-800" title={getDocumentName(doc)}>
+                          {getDocumentName(doc)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </>
-          )}
-        </div>
-
-        {/* Chat History */}
-        <div className="border-t border-gray-200 max-h-64 overflow-y-auto">
-          {chats.map((chat) => (
-            <div
-              key={chat.id}
-              className="p-3 border-b border-gray-200 hover:bg-gray-50 cursor-pointer group"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-medium text-gray-900 truncate">
-                    {chat.title}
-                  </h4>
-                </div>
-                <button
-                  onClick={() => handleDeleteChat(chat.id)}
-                  className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-600 transition-all p-1"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
+          ) : (
+            <div className="flex items-center justify-center py-8 px-4 text-center">
+              <p className="text-sm text-gray-500">
+                Search and select a property to see its documents
+              </p>
             </div>
-          ))}
-        </div>
-
-        {/* Previous Chat Sessions Button */}
-        <div className="p-4 border-t border-gray-200">
-          <button 
-            onClick={handleOpenPreviousSessions}
-            className="w-full py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            Previous chat sessions
-          </button>
-        </div>
-
-        {/* Fixed New Chat Button */}
-        <div className="p-4 border-t border-gray-200 bg-white">
-          <button
-            onClick={handleNewChat}
-            className="w-full bg-[#0D4DA5] text-white py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-          >
-            + New chat
-          </button>
+          )}
         </div>
       </div>
 
-      {/* Right Content - Chat Area */}
-      <div className="flex-1 bg-white rounded-lg shadow-sm flex flex-col">
-        {selectedProperty ? (
-          <>
-            {/* Property Header */}
-            <div className="p-6 border-b border-gray-200">
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">
-                {selectedProperty.property_name}
-              </h1>
-              <p className="text-sm text-gray-600 mb-4">
-                {selectedProperty.property_address} · {selectedProperty.property_type}
-              </p>
+      {/* Middle - Document Preview */}
+      <div className="flex-1 min-w-0 bg-white rounded-lg shadow-sm p-3 flex flex-col min-h-0">
+        <Preview
+          document={selectedDocument}
+          propertyId={selectedProperty?.id ?? null}
+          propertyName={selectedProperty?.property_name ?? ""}
+          loading={documentsLoading}
+          onDownloadDocument={handleDownloadDocument}
+          showInfoHeader={false}
+          fillParent
+        />
+      </div>
 
-              {/* Info Banner */}
-              <div className="bg-blue-50 text-blue-700 text-sm p-3 rounded-lg">
-                Chatting about this property only. Select another property on
-                the left to switch.
-              </div>
-            </div>
+      {/* Right - AI Analyst */}
+      <div className="w-[270px] shrink-0 bg-white rounded-lg shadow-sm flex flex-col min-h-0">
+        <div className="px-3 pt-3 pb-2">
+          <h2 className="text-sm font-semibold text-gray-900">AI Analyst</h2>
+          <p className="text-xs text-gray-500 mt-1">Ask questions about your documents.</p>
+        </div>
 
-            {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+          {messages.length === 0 && !isTyping ? (
+            SUGGESTED_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={!selectedProperty}
+                onClick={() => handleSendMessage(prompt)}
+                className="block w-full rounded-lg border border-gray-200 px-3 py-2.5 text-left text-xs text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {prompt}
+              </button>
+            ))
+          ) : (
+            <>
               {messages.map((message) => (
                 <div
                   key={message.id}
                   className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[70%] ${
-                      message.sender === "user" ? "text-right" : "text-left"
+                    className={`max-w-[90%] px-3 py-2 rounded-lg text-xs whitespace-pre-wrap ${
+                      message.sender === "user"
+                        ? "bg-[#0D4DA5] text-white"
+                        : "bg-gray-100 text-gray-900"
                     }`}
                   >
-                    <div
-                      className={`inline-block px-4 py-2 rounded-lg ${
-                        message.sender === "user"
-                          ? "bg-[#0D4DA5] text-white"
-                          : "bg-gray-100 text-gray-900"
-                      }`}
-                    >
-                      {message.content}
-                    </div>
+                    {message.content}
                   </div>
                 </div>
               ))}
               {isTyping && (
                 <div className="flex justify-start">
-                  <div className="bg-gray-100 px-4 py-2 rounded-lg">
-                    <p className="text-sm text-gray-600">Assistant is typing...</p>
+                  <div className="bg-gray-100 px-3 py-2 rounded-lg">
+                    <p className="text-xs text-gray-600">Analyst is typing...</p>
                   </div>
                 </div>
               )}
-            </div>
+            </>
+          )}
+        </div>
 
-            {/* Input Area */}
-            <div className="p-6 border-t border-gray-200">
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  placeholder={`Ask anything about ${selectedProperty.property_name}...`}
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  onKeyPress={(e) => {
-                    if (e.key === "Enter") handleSendMessage();
-                  }}
-                  className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <button
-                  onClick={handleSendMessage}
-                  disabled={!inputMessage.trim()}
-                  className="px-6 py-3 bg-[#0D4DA5] text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-                >
-                  Send
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <MessageCircle size={64} className="mx-auto text-gray-300 mb-4" />
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                Property AI chat
-              </h2>
-              <p className="text-gray-500">
-                Pick a property, then ask anything about it.
-              </p>
-            </div>
+        {/* Input */}
+        <div className="px-3 pb-3">
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              placeholder="Ask about the documents..."
+              value={inputMessage}
+              disabled={!selectedProperty}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSendMessage();
+              }}
+              className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50"
+            />
+            <button
+              onClick={() => handleSendMessage()}
+              disabled={!inputMessage.trim() || !selectedProperty || isTyping}
+              className="px-3.5 py-2 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Send
+            </button>
           </div>
-        )}
+        </div>
+
+        <div className="border-t border-gray-200 p-2">
+          <button
+            onClick={handleOpenPreviousSessions}
+            className="w-full py-2 text-xs text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            Previous chat sessions
+          </button>
+        </div>
+
+        <div className="border-t border-gray-200 p-3">
+          <button
+            onClick={handleNewChat}
+            className="w-full bg-[#0D4DA5] text-white py-2.5 rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+          >
+            + New chat
+          </button>
+        </div>
+      </div>
       </div>
 
       {/* Previous Sessions Modal */}

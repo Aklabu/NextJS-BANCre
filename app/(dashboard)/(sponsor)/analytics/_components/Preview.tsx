@@ -19,6 +19,8 @@ interface PreviewProps {
   propertyName: string;
   loading: boolean;
   onDownloadDocument: (document: DocviewDocument) => void;
+  showInfoHeader?: boolean;
+  fillParent?: boolean;
 }
 
 const getFileNameFromUrl = (url: string) => {
@@ -37,7 +39,66 @@ const resolveFileUrl = (url: string) => {
   return new URL(url.replace(/^\/+/, ""), baseUrl).toString();
 };
 
-type FileCategory = "pdf" | "image" | "docx" | "text" | "csv" | "other";
+type FileCategory = "pdf" | "image" | "docx" | "text" | "csv" | "excel" | "other";
+
+type SheetData = { name: string; rows: string[][] };
+
+const MAX_SHEET_ROWS = 500;
+
+const cellToText = (value: unknown): string => {
+  if (value === null || value === undefined) return "";
+  if (value instanceof Date) return value.toLocaleDateString();
+  if (typeof value === "object") {
+    const v = value as Record<string, unknown>;
+    if ("result" in v) return cellToText(v.result);
+    if ("text" in v) return String(v.text ?? "");
+    if (Array.isArray(v.richText)) {
+      return (v.richText as { text: string }[]).map((r) => r.text).join("");
+    }
+    if ("error" in v) return String(v.error);
+    return "";
+  }
+  return String(value);
+};
+
+const parseExcel = async (buffer: ArrayBuffer): Promise<SheetData[]> => {
+  const ExcelJS = (await import("exceljs")).default;
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+  const sheets: SheetData[] = [];
+  workbook.worksheets.forEach((sheet) => {
+    // Skip sheets hidden in Excel
+    if (sheet.state && sheet.state !== "visible") return;
+    const rows: string[][] = [];
+    const colCount = sheet.actualColumnCount || sheet.columnCount;
+    sheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+      if (rowNumber > MAX_SHEET_ROWS) return;
+      const cells: string[] = [];
+      for (let c = 1; c <= colCount; c++) {
+        const cell = row.getCell(c);
+        cells.push(cell.text || cellToText(cell.value));
+      }
+      rows.push(cells);
+    });
+    // Drop trailing empty rows and columns
+    const hasValue = (row: string[]) => row.some((c) => c.trim() !== "");
+    while (rows.length && !hasValue(rows[rows.length - 1])) rows.pop();
+    let lastCol = 0;
+    rows.forEach((row) => {
+      for (let i = row.length - 1; i >= 0; i--) {
+        if (row[i].trim() !== "") {
+          lastCol = Math.max(lastCol, i + 1);
+          break;
+        }
+      }
+    });
+    const trimmed = rows.map((row) => row.slice(0, lastCol));
+    // Skip sheets with no content at all
+    if (!trimmed.length || lastCol === 0) return;
+    sheets.push({ name: sheet.name, rows: trimmed });
+  });
+  return sheets;
+};
 
 const getFileType = (fileName: string): FileCategory => {
   const extension = fileName.split(".").pop()?.toLowerCase();
@@ -53,6 +114,7 @@ const getFileType = (fileName: string): FileCategory => {
     return "image";
   }
   if (extension === "csv") return "csv";
+  if (extension === "xlsx" || extension === "xlsm") return "excel";
   if (extension && ["txt", "json", "md", "xml", "log"].includes(extension)) {
     return "text";
   }
@@ -66,6 +128,8 @@ const Preview = ({
   propertyName,
   loading,
   onDownloadDocument,
+  showInfoHeader = true,
+  fillParent = false,
 }: PreviewProps) => {
   const fileName = document
     ? document.name || getFileNameFromUrl(document.file_url) || "Document"
@@ -82,11 +146,14 @@ const Preview = ({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [docxHtml, setDocxHtml] = useState("");
   const [textContent, setTextContent] = useState("");
+  const [sheets, setSheets] = useState<SheetData[]>([]);
+  const [activeSheet, setActiveSheet] = useState(0);
 
   useEffect(() => {
     if (!document || !proxyUrl) {
       setDocxHtml("");
       setTextContent("");
+      setSheets([]);
       setPreviewError(null);
       setPreviewLoading(false);
       return;
@@ -95,7 +162,7 @@ const Preview = ({
     let isActive = true;
 
     // For DOCX and Text files, fetch through same-origin proxy and parse
-    if (fileType === "docx" || fileType === "text" || fileType === "csv") {
+    if (fileType === "docx" || fileType === "text" || fileType === "csv" || fileType === "excel") {
       setPreviewLoading(true);
       setPreviewError(null);
 
@@ -105,7 +172,13 @@ const Preview = ({
             throw new Error(`Failed to load file content (${res.status})`);
           }
 
-          if (fileType === "docx") {
+          if (fileType === "excel") {
+            const parsed = await parseExcel(await res.arrayBuffer());
+            if (isActive) {
+              setSheets(parsed);
+              setActiveSheet(0);
+            }
+          } else if (fileType === "docx") {
             const arrayBuffer = await res.arrayBuffer();
             const result = await mammoth.convertToHtml({ arrayBuffer });
             if (isActive) {
@@ -149,8 +222,9 @@ const Preview = ({
   }, [document, fileType, proxyUrl]);
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 p-3 sm:p-5 w-full border border-[#0000001A] rounded-xl h-[55vh] sm:h-[65vh] lg:h-[calc(90vh-1rem)] bg-white shadow-2xs">
+    <div className={`flex flex-col gap-3 sm:gap-4 p-3 sm:p-5 w-full border border-[#0000001A] rounded-xl bg-white shadow-2xs ${fillParent ? "h-full min-h-0" : "h-[55vh] sm:h-[65vh] lg:h-[calc(90vh-1rem)]"}`}>
       {/* Header Info */}
+      {showInfoHeader && (
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-[#DDE3EA] bg-[#F8FAFC] px-3 py-2 shrink-0">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#4A5565]">
@@ -171,6 +245,7 @@ const Preview = ({
           ))}
         </div>
       </div>
+      )}
 
       {/* Selected File Bar */}
       <div className="flex items-center justify-between gap-2 shrink-0">
@@ -178,7 +253,7 @@ const Preview = ({
           <span className="shrink-0 p-2 rounded-lg bg-primary/10 text-primary">
             {fileType === "image" ? (
               <FileImage className="w-5 h-5" />
-            ) : fileType === "csv" ? (
+            ) : fileType === "csv" || fileType === "excel" ? (
               <FileSpreadsheet className="w-5 h-5" />
             ) : fileType === "text" ? (
               <FileCode className="w-5 h-5" />
@@ -202,20 +277,22 @@ const Preview = ({
             type="button"
             disabled={!document}
             onClick={() => document && onDownloadDocument(document)}
-            className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center gap-1.5 border border-[#0000001A] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium hover:bg-gray-50 transition-colors shadow-2xs"
+            title="Download"
+            aria-label="Download"
+            className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 inline-flex h-8 w-8 items-center justify-center border border-[#0000001A] rounded-lg hover:bg-gray-50 transition-colors shadow-2xs"
           >
-            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Download</span>
+            <Download className="w-4 h-4" />
           </button>
           {document && rawFileUrl ? (
             <a
               href={rawFileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="cursor-pointer flex items-center gap-1.5 bg-[#0D4DA5] text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium hover:bg-[#0A3D84] transition-colors shadow-2xs"
+              title="Full View"
+              aria-label="Full View"
+              className="cursor-pointer inline-flex h-8 w-8 items-center justify-center bg-[#0D4DA5] text-white rounded-lg hover:bg-[#0A3D84] transition-colors shadow-2xs"
             >
-              <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>Full View</span>
+              <ExternalLink className="w-4 h-4" />
             </a>
           ) : null}
         </div>
@@ -271,7 +348,7 @@ const Preview = ({
         ) : fileType === "pdf" && proxyUrl ? (
           <div className="h-full w-full bg-white flex flex-col">
             <iframe
-              src={proxyUrl}
+              src={`${proxyUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
               className="h-full w-full border-0 rounded-lg"
               title={fileName}
             />
@@ -293,6 +370,58 @@ const Preview = ({
                 __html: docxHtml || "<p>No preview content available.</p>",
               }}
             />
+          </div>
+        ) : fileType === "excel" ? (
+          <div className="h-full flex flex-col bg-white min-h-0">
+            {sheets.length > 1 && (
+              <div className="flex gap-1 overflow-x-auto border-b border-[#E5E7EB] px-2 pt-2 shrink-0">
+                {sheets.map((sheet, i) => (
+                  <button
+                    key={sheet.name + i}
+                    type="button"
+                    onClick={() => setActiveSheet(i)}
+                    className={`whitespace-nowrap rounded-t-md px-3 py-1.5 text-xs font-medium ${
+                      i === activeSheet
+                        ? "bg-[#F3F4F6] text-gray-900 border border-b-0 border-[#E5E7EB]"
+                        : "text-gray-500 hover:text-gray-800"
+                    }`}
+                  >
+                    {sheet.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex-1 overflow-auto min-h-0">
+              {sheets[activeSheet]?.rows.length ? (
+                <table className="border-collapse text-xs text-gray-800">
+                  <tbody>
+                    {sheets[activeSheet].rows.map((row, r) => (
+                      <tr key={r} className={r === 0 ? "bg-gray-50 font-semibold" : ""}>
+                        <td className="sticky left-0 border border-gray-200 bg-gray-100 px-2 py-1 text-right text-[10px] text-gray-400">
+                          {r + 1}
+                        </td>
+                        {row.map((cell, c) => (
+                          <td
+                            key={c}
+                            className="border border-gray-200 px-2 py-1 whitespace-nowrap max-w-[280px] truncate"
+                            title={cell}
+                          >
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="p-4 text-sm text-gray-500">This sheet is empty.</p>
+              )}
+              {(sheets[activeSheet]?.rows.length ?? 0) >= MAX_SHEET_ROWS && (
+                <p className="p-3 text-xs text-gray-500">
+                  Showing the first {MAX_SHEET_ROWS} rows. Download the file to see everything.
+                </p>
+              )}
+            </div>
           </div>
         ) : fileType === "csv" || fileType === "text" ? (
           <div className="h-full overflow-auto p-4 bg-white font-mono text-xs text-gray-800 whitespace-pre">

@@ -58,7 +58,7 @@ const sponsor: LinkProps = [
     icon: <FiUpload className="text-lg" />,
   },
   {
-    text: "Property AI Chat",
+    text: "Document Viewer & AI Analyst",
     href: "/property-ai-chat",
     icon: <FiMessageCircle className="text-lg" />,
   },
@@ -86,7 +86,7 @@ const lander: LinkProps = [
     icon: <FaRegChartBar className="text-lg" />,
   },
   {
-    text: "Property AI Chat",
+    text: "Document Viewer & AI Analyst",
     href: "/property-ai-chat",
     icon: <FiMessageCircle className="text-lg" />,
   },
