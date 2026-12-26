@@ -70,8 +70,8 @@ const SignInForm: React.FC = () => {
 
   return (
     <div className="min-h-screen grid grid-cols-1 md:grid-cols-2 bg-white">
-      <div className="flex flex-col justify-center items-center py-10 space-y-6 ">
-        <div>
+      <div className="flex flex-col justify-center items-center px-5 py-10">
+        <div className="w-full md:max-w-[593px]">
           {/* Logo */}
           <div className="mb-5">
             <Link href="/">
@@ -80,11 +80,11 @@ const SignInForm: React.FC = () => {
                 alt={"logo"}
                 width={150}
                 height={50}
-                className="hidden lg:flex"
+                className="h-auto w-[150px]"
               />
             </Link>
             <h2 className="text-2xl font-semibold my-2">Log in</h2>
-            <p className="text-sm">
+            <p className="text-sm mt-1">
               Don&apos;t have an account?{" "}
               <Link href="/register" className="text-blue-600">
                 Create now
@@ -103,13 +103,13 @@ const SignInForm: React.FC = () => {
                 name="email"
                 render={({ field }) => (
                   <FormItem className="relative">
-                    <FormLabel className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
+                    <FormLabel className="absolute -top-2 left-3 z-10 bg-white px-1 text-sm text-blue-600">
                       E-mail
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="example@gmail.com"
-                        className="w-full px-4 py-7 max-w-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent rounded-full"
+                        className="w-full h-11 px-4 py-0 border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent rounded-full"
                         {...field}
                       />
                     </FormControl>
@@ -123,28 +123,29 @@ const SignInForm: React.FC = () => {
                 name="password"
                 render={({ field }) => (
                   <FormItem className="relative">
-                    <FormLabel className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
+                    <FormLabel className="absolute -top-2 left-3 z-10 bg-white px-1 text-sm text-blue-600">
                       Password
                     </FormLabel>
                     <FormControl>
-                      <div>
+                      <div className="relative">
                         <Input
                           type={showPassword ? "text" : "password"}
                           placeholder="password"
-                          className="w-full px-4 py-7 max-w-xl border border-gray-300 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-12"
+                          className="w-full h-11 px-4 py-0 border border-gray-300 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-12"
                           {...field}
                         />
                         {/* <span className="absolute top-3 bottom-3 right-14 w-px bg-gray-300" /> */}
                         {/* Eye Icon */}
                         <button
                           type="button"
-                          className="absolute right-10 top-2/6 -translate-y-1/2 text-gray-500"
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
                           onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? (
-                            <EyeOff size={20} />
+                            <EyeOff size={18} />
                           ) : (
-                            <Eye size={20} />
+                            <Eye size={18} />
                           )}
                         </button>
                       </div>
@@ -152,7 +153,7 @@ const SignInForm: React.FC = () => {
                     <FormMessage />
 
                     {/* Remember Me + Forgot Password */}
-                    <div className="mt-2 w-full md:w-[593px] flex justify-between items-center">
+                    <div className="mt-3 w-full flex justify-between items-center">
                       <div className="flex items-center text-sm space-x-2">
                         <FormField
                           control={form.control}
@@ -190,7 +191,7 @@ const SignInForm: React.FC = () => {
                 type="submit"
                 isDisabled={loading}
                 text={loading ? "Signing In..." : "Sign In"}
-                className="button-primary w-full md:w-[593px] h-14"
+                className="button-primary w-full h-11"
               />
 
               

@@ -1,12 +1,27 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Eye, EyeOff, CheckCircle2, Circle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Eye, EyeOff, Check } from 'lucide-react';
+import { MdSupportAgent } from "react-icons/md";
 import Button from '@/components/Button';
 import Link from 'next/link';
 import Image from 'next/image';
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from '@/providers/AuthProvider';
 import { signup } from '@/types/auth';
+
+// Same look as the sign-in page (SignInForm.tsx): floating blue labels on rounded-full inputs (44px here),
+// blue-600 links, a full-height photo on the right with centered white text and "Support" on top.
+const labelClass = "absolute -top-2 left-3 z-10 bg-white px-1 text-sm text-blue-600";
+const inputClass = (hasError: boolean, extra = "") =>
+  `w-full h-11 px-4 py-0 border rounded-full focus:ring-2 focus:ring-blue-500 focus:border-transparent ${hasError ? "border-red-400" : "border-gray-300"} ${extra}`;
+const errorClass = "text-destructive text-sm mt-2 pl-4";
+
+const ACCOUNT_TYPES = [
+  { value: 'Sponsor', label: 'Sponsor - Property Owner' },
+  { value: 'Lender', label: 'Lender - Direct Financing' },
+] as const;
 
 export default function RegistrationSystem() {
   const [formData, setFormData] = useState<signup>({
@@ -42,16 +57,23 @@ export default function RegistrationSystem() {
       description: "Access AI-processed property data, evaluate deals faster, and provide offers confidently — all in one place."
     },
     {
-      image: "/images/Auth_Images/sigup4.jpg",
+      // sigup4.jpg / sigup5.jpg don't exist in public/images/Auth_Images
+      image: "/images/Auth_Images/provide_pass.jpg",
       title: "Manage your properties smarter",
       description: "Upload property documents, let AI analyze your data, and get instant loan offers from verified lenders."
     },
     {
-      image: "/images/Auth_Images/sigup5.jpg",
+      image: "/images/Auth_Images/pass_successfull.jpg",
       title: "Smarter decisions, faster closings.",
       description: "Review standardized loan packages, analyze instantly, and close deals with transparency and speed."
     },
   ];
+
+  // Move to the next slide every 6 seconds; picking a slide restarts the timer
+  useEffect(() => {
+    const timer = setTimeout(() => setCurrentSlide((s) => (s + 1) % slides.length), 6000);
+    return () => clearTimeout(timer);
+  }, [currentSlide, slides.length]);
 
   // Password validation
   const passwordValidation = {
@@ -62,6 +84,12 @@ export default function RegistrationSystem() {
 
   const passwordStrength = Object.values(passwordValidation).filter(Boolean).length;
   const progressPercentage = (passwordStrength / 3) * 100;
+
+  const requirements = [
+    { met: passwordValidation.minLength, label: "8 characters minimum" },
+    { met: passwordValidation.hasNumber, label: "a number" },
+    { met: passwordValidation.hasSymbol, label: "a symbol" },
+  ];
 
   const validateForm = (): boolean => {
     const newErrors: Partial<Record<keyof signup, string>> = {};
@@ -93,295 +121,270 @@ export default function RegistrationSystem() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (validateForm()) {
-      // Check if customer type requires media files
-      const requiresMediaFiles = formData.customer_type === 'Lender';
-      
-      if (requiresMediaFiles) {
-        // Redirect to upload page for Lender
-        await performSignup(formData);
-      } else {
-        // Direct signup for Sponsor
-        await performSignup(formData);
-      }
+      // Lenders are sent on to upload verification documents by the signup flow
+      await performSignup(formData);
     }
   };
 
   return (
-    <div className="h-screen flex overflow-hidden">
-      {/* Left Side - Form */}
-      <div className="w-full lg:w-1/2 bg-white p-4 lg:p-6 overflow-y-auto h-full flex items-center">
-        <div className="w-full max-w-lg mx-auto">
-          {/* Logo */}
-          <div className="mb-3">
+    <div className="min-h-screen grid grid-cols-1 md:grid-cols-2 bg-white">
+      {/* LEFT SIDE - Form */}
+      <div className="flex flex-col justify-center items-center px-5 py-10">
+        <div className="w-full md:max-w-[593px]">
+          {/* Logo + title (same as Log in) */}
+          <div className="mb-7">
             <Link href="/">
-              <Image src={"/logo/BANCre.png"} alt={'logo'} width={120} height={40} className='hidden lg:flex' />
+              <Image src={"/logo/BANCre.png"} alt={"logo"} width={150} height={50} className="h-auto w-[150px]" />
             </Link>
+            <h2 className="text-2xl font-semibold my-2">Registration</h2>
+            <p className="text-sm text-gray-600">Let&apos;s get you all set up so you can access your account.</p>
+            <p className="text-sm mt-1">
+              Already have an account?{" "}
+              <Link href={"/signin"} className="text-blue-600">
+                Login
+              </Link>
+            </p>
           </div>
-          {/* Title */}
-          <h2 className="text-2xl font-bold mb-1">Registration</h2>
-          <p className="text-gray-600 text-sm mb-3">Let&apos;s get you all set up so you can access your account.</p>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {/* Customer Type Selection */}
-            <div className='relative'>
-              <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            {/* Account Type: two options inside one rounded field. Top padding keeps the options below
+                the floating label, so the label's white background doesn't cut into the selected option. */}
+            <div className="relative">
+              <span className={labelClass}>
                 Account Type <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={formData.customer_type}
-                onChange={(e) => setFormData({ ...formData, customer_type: e.target.value as 'Sponsor' | 'Lender' })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-3 focus:ring-blue-500 focus:outline-0 appearance-none bg-white"
-              >
-                <option value="Sponsor">Sponsor - Property Owner</option>
-                <option value="Lender">Lender - Direct Financing</option>
-              </select>
-              {formData.customer_type === 'Lender' && (
-                <p className="text-sm text-blue-600 mt-1">
-                  ℹ️ You will be asked to upload verification documents in the next step.
-                </p>
-              )}
+              </span>
+              <div className="grid grid-cols-2 gap-1 rounded-full border border-gray-300 px-1 pt-[11px] pb-1" role="radiogroup" aria-label="Account Type">
+                {ACCOUNT_TYPES.map(({ value, label }) => {
+                  const selected = formData.customer_type === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setFormData({ ...formData, customer_type: value })}
+                      className={`h-7 rounded-full px-3 text-sm font-medium transition-colors ${selected ? "bg-primary text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Name Fields */}
-            <div className="grid lg:grid-cols-2 gap-3">
-              <div className='relative'>
-                <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
+            <div className="grid md:grid-cols-2 gap-5">
+              <div className="relative">
+                <label htmlFor="first_name" className={labelClass}>
                   First Name <span className="text-red-500">*</span>
                 </label>
-                <input
+                <Input
+                  id="first_name"
                   type="text"
+                  autoComplete="given-name"
                   value={formData.first_name}
                   onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 focus:ring-3 focus:ring-blue-500 focus:outline-0 rounded-full"
+                  className={inputClass(!!errors.first_name)}
                   placeholder="Enter your first name"
                 />
-                {errors.first_name && <p className="text-red-500 text-sm mt-1">{errors.first_name}</p>}
+                {errors.first_name && <p className={errorClass}>{errors.first_name}</p>}
               </div>
               <div className="relative">
-                <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
+                <label htmlFor="last_name" className={labelClass}>
                   Last Name <span className="text-red-500">*</span>
                 </label>
-                <input
+                <Input
+                  id="last_name"
                   type="text"
+                  autoComplete="family-name"
                   value={formData.last_name}
                   onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-3 focus:ring-blue-500 focus:outline-0"
+                  className={inputClass(!!errors.last_name)}
                   placeholder="Enter your last name"
                 />
-                {errors.last_name && <p className="text-red-500 text-sm mt-1">{errors.last_name}</p>}
+                {errors.last_name && <p className={errorClass}>{errors.last_name}</p>}
               </div>
             </div>
 
             {/* Email & Phone */}
-            <div className="grid lg:grid-cols-2 gap-3">
-              <div className='relative'>
-                <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
-                  Email <span className="text-red-500">*</span>
+            <div className="grid md:grid-cols-2 gap-5">
+              <div className="relative">
+                <label htmlFor="email" className={labelClass}>
+                  E-mail <span className="text-red-500">*</span>
                 </label>
-                <input
+                <Input
+                  id="email"
                   type="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-3 focus:ring-blue-500 focus:outline-0"
-                  placeholder="Enter your email"
+                  className={inputClass(!!errors.email)}
+                  placeholder="example@gmail.com"
                 />
-                {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+                {errors.email && <p className={errorClass}>{errors.email}</p>}
               </div>
-              <div className='relative'>
-                <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
+              <div className="relative">
+                <label htmlFor="phone" className={labelClass}>
                   Phone Number <span className="text-red-500">*</span>
                 </label>
-                <input
+                <Input
+                  id="phone"
                   type="tel"
+                  autoComplete="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-3 focus:ring-blue-500 focus:outline-0"
-                  placeholder="000 0000 0000"
+                  className={inputClass(!!errors.phone)}
+                  placeholder="(555) 123-4567"
                 />
-                {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
+                {errors.phone && <p className={errorClass}>{errors.phone}</p>}
               </div>
             </div>
 
             {/* Password */}
-            <div className='relative'>
-              <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
-                Password<span className="text-red-500">*</span>
-              </label>
-              <div>
-                <input
+            <div>
+              <div className="relative">
+                <label htmlFor="password" className={labelClass}>
+                  Password <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-3 focus:ring-blue-500 focus:outline-0 pr-12"
-                  placeholder="Enter your password"
+                  className={inputClass(!!errors.password, "pr-12")}
+                  placeholder="password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
                 >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password}</p>}
+              {errors.password && <p className={errorClass}>{errors.password}</p>}
             </div>
 
             {/* Confirm Password */}
-            <div className='relative'>
-              <label className="absolute -top-2 left-3 bg-white px-1 text-sm text-blue-600">
-                Confirm Password<span className="text-red-500">*</span>
-              </label>
-              <div>
-                <input
+            <div>
+              <div className="relative">
+                <label htmlFor="confirm_password" className={labelClass}>
+                  Confirm Password <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  id="confirm_password"
                   type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
                   value={formData.confirm_password}
                   onChange={(e) => setFormData({ ...formData, confirm_password: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-full focus:ring-3 focus:ring-blue-500 focus:outline-0 pr-12"
+                  className={inputClass(!!errors.confirm_password, "pr-12")}
                   placeholder="Enter your password again"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
                 >
-                  {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {errors.confirm_password && <p className="text-red-500 text-sm mt-1">{errors.confirm_password}</p>}
+              {errors.confirm_password && <p className={errorClass}>{errors.confirm_password}</p>}
             </div>
 
-            {/* Password Strength Bar */}
-            <div>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            {/* Password Strength + Requirements */}
+            <div className="px-1">
+              <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-blue-600 transition-all duration-300"
                   style={{ width: `${progressPercentage}%` }}
                 />
               </div>
-
-              {/* Password Requirements */}
-              <div className="mt-2 space-y-1">
-                <div className="flex items-center gap-2 text-sm">
-                  {passwordValidation.minLength ? (
-                    <CheckCircle2 size={16} className="text-blue-600" />
-                  ) : (
-                    <Circle size={16} className="text-gray-400" />
-                  )}
-                  <span className={passwordValidation.minLength ? 'text-blue-600' : 'text-gray-600'}>
-                    8 characters minimum
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  {passwordValidation.hasNumber ? (
-                    <CheckCircle2 size={16} className="text-blue-600" />
-                  ) : (
-                    <Circle size={16} className="text-gray-400" />
-                  )}
-                  <span className={passwordValidation.hasNumber ? 'text-blue-600' : 'text-gray-600'}>
-                    a number
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  {passwordValidation.hasSymbol ? (
-                    <CheckCircle2 size={16} className="text-blue-600" />
-                  ) : (
-                    <Circle size={16} className="text-gray-400" />
-                  )}
-                  <span className={passwordValidation.hasSymbol ? 'text-blue-600' : 'text-gray-600'}>
-                    a symbol
-                  </span>
-                </div>
-              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                {requirements.map(({ met, label }) => (
+                  <li key={label} className={`flex items-center gap-2 text-sm ${met ? "text-blue-600" : "text-gray-500"}`}>
+                    <span className={`flex h-4 w-4 items-center justify-center rounded-full ${met ? "bg-blue-600 text-white" : "border border-gray-300"}`}>
+                      {met && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+                    </span>
+                    {label}
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            {/* Terms Checkbox */}
+            {/* Terms Checkbox (same checkbox as "Remember me") */}
             <div>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  id="terms"
                   checked={formData.agreedToTerms}
-                  onChange={(e) => setFormData({ ...formData, agreedToTerms: e.target.checked })}
-                  className="w-5 h-5 rounded border-gray-300"
+                  onCheckedChange={(checked) => setFormData({ ...formData, agreedToTerms: checked === true })}
                 />
-                <span className="text-sm text-gray-700">
-                  I agree to all the <span className="text-red-500">Terms</span> and <span className="text-red-500">Privacy Policies</span>
-                </span>
-              </label>
-              {errors.agreedToTerms && <p className="text-red-500 text-sm mt-1">{errors.agreedToTerms}</p>}
+                <label htmlFor="terms" className="cursor-pointer text-gray-700">
+                  I agree to all the <span className="text-blue-600 underline">Terms</span> and{" "}
+                  <span className="text-blue-600 underline">Privacy Policies</span>
+                </label>
+              </div>
+              {errors.agreedToTerms && <p className="text-destructive text-sm mt-2">{errors.agreedToTerms}</p>}
             </div>
 
-            {/* Submit Button */}
+            {/* Submit Button (same as Sign In) */}
             <Button
               type="submit"
               isDisabled={loading}
               text={loading ? "Processing..." : "Sign Up"}
-              className="button-primary w-full h-12"
+              className="button-primary w-full h-11"
             />
-
-            {/* Login Link */}
-            <p className="text-center text-sm text-gray-600">
-              Already have an account?{" "}
-              <Link href={"/signin"} className="text-red-500 cursor-pointer hover:underline">
-                Login
-              </Link>
-            </p>
           </form>
         </div>
       </div>
 
-      <div className="hidden lg:block lg:w-1/2 relative bg-gray-900 h-full overflow-hidden">
-        <button className="absolute top-8 right-8 text-white flex items-center gap-2 bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20 transition-colors z-10">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-          Support
-        </button>
-
-        <div className="relative h-full">
+      {/* RIGHT SIDE - image slider, laid out like the sign-in image */}
+      <div className="relative hidden md:block">
+        <div className="sticky top-0 h-screen w-full overflow-hidden">
           {slides.map((slide, index) => (
             <div
               key={index}
-              className={`absolute inset-0 transition-opacity duration-500 ${index === currentSlide ? 'opacity-100' : 'opacity-0'
-                }`}
+              className={`absolute inset-0 transition-opacity duration-700 ${index === currentSlide ? 'opacity-100' : 'opacity-0'}`}
+              aria-hidden={index !== currentSlide}
             >
               <Image
                 src={slide.image}
-                alt="Background"
+                alt="buildings"
                 fill
-                className="w-full h-full object-cover object-center"
+                sizes="50vw"
+                priority={index === 0}
+                className="object-cover"
               />
-              <div className="absolute inset-0 bg-black/40" />
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-12 text-center">
-                <h2 className="text-4xl font-bold mb-4">{slide.title}</h2>
-                <p className="text-lg max-w-2xl">{slide.description}</p>
-              </div>
+              <div className="absolute inset-0 bg-black/25" />
             </div>
           ))}
 
-          {/* Slider Controls */}
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 z-10">
-            <button
-              onClick={() => setCurrentSlide((currentSlide - 1 + slides.length) % slides.length)}
-              className="text-white hover:text-gray-300"
-            >
-              ‹
-            </button>
-            <div className="flex gap-2">
-              {slides.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentSlide(index)}
-                  className={`w-2 h-2 rounded-full transition-all ${index === currentSlide ? 'bg-white w-8' : 'bg-white/50'
-                    }`}
-                />
-              ))}
+          <div className="absolute top-8 w-full text-center text-white px-6 z-10">
+            <div className="flex items-center gap-1 justify-center">
+              <MdSupportAgent />
+              <h3 className="text-lg font-medium tracking-wide">Support</h3>
             </div>
-            <button
-              onClick={() => setCurrentSlide((currentSlide + 1) % slides.length)}
-              className="text-white hover:text-gray-300"
-            >
-              ›
-            </button>
+          </div>
+
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-xl text-center text-white px-6 z-10">
+            <h2 className="text-3xl font-semibold">{slides[currentSlide].title}</h2>
+            <p className="mt-4 text-sm opacity-90 max-w-md mx-auto">{slides[currentSlide].description}</p>
+          </div>
+
+          {/* Slide dots */}
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+            {slides.map((_, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => setCurrentSlide(index)}
+                aria-label={`Show slide ${index + 1}`}
+                className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-8 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`}
+              />
+            ))}
           </div>
         </div>
       </div>

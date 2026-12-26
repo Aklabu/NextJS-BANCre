@@ -142,6 +142,29 @@ Match these in all new UI.
 Newest first. Add an entry for every change.
 
 ### 2026-12-27
+- **Sign-in page matches register sizes** (`app/(auth)/SignInForm.tsx`) — inputs `h-11` (44px, were 56px
+  `py-7`), Sign In button `h-11`; form column `w-full md:max-w-[593px]` with `px-5` (inputs and button
+  share one width; were `max-w-xl` inputs and a fixed `md:w-[593px]` button); logo shown on all screen
+  sizes; floating labels `z-10`; eye button wrapped with the input and centered (`right-4 top-1/2`, 18px,
+  was `right-10 top-2/6` against the whole field). Auth field height is now 44px on both pages.
+- **Register: smaller fields, no lender note** (`RegistrationSystem.tsx`) — inputs `h-11` (44px, was
+  56px `py-7`), Account Type field the same height (`p-1`, 34px pills), eye icons 18px, Sign Up button
+  `h-11`. Removed the "You will be asked to upload verification documents in the next step." note shown
+  for Lender. The sign-in page still uses 56px fields. Account Type options now sit below the floating
+  label (`pt-[11px]`, 28px pills, field ~45px) so the label's white background no longer cuts into
+  the selected blue option. Phone Number placeholder is a US example: `(555) 123-4567` (was `000 0000 0000`).
+- **Register page matches the sign-in page** (`app/(auth)/RegistrationSystem.tsx`) — **rule: auth pages
+  share one look, taken from `SignInForm.tsx`:** logo 150px, `h2 text-2xl font-semibold`, `text-sm` links in
+  `text-blue-600`; inputs are the shadcn `Input` with `px-4 py-7 rounded-full border-gray-300
+  focus:ring-2 focus:ring-blue-500` and a floating label (`absolute -top-2 left-3 bg-white px-1 text-sm
+  text-blue-600`); errors `text-destructive text-sm`; shadcn `Checkbox`; submit `button-primary w-full
+  h-14`; right half is a full-height photo (from `md`) with "Support" centered on top and the title
+  (`text-3xl font-semibold`) and text (`text-sm opacity-90`) centered. Register specifics: "Already have
+  an account? Login" moved under the title; Account Type is a rounded-full field with two pill options
+  (selected `bg-primary`) instead of a `<select>`; password strength bar + requirement checks in blue;
+  the right photo is a slider (fades, auto-advances every 6 s, dots, sticky while the form scrolls,
+  `bg-black/25` tint). Slides 4–5 pointed to missing `sigup4.jpg`/`sigup5.jpg`; they now use
+  `provide_pass.jpg` and `pass_successfull.jpg`. Form logic and validation unchanged.
 - **Homepage is navy throughout** (`page.tsx`, `transaction.tsx`, `Features.tsx`, `FeaturesCard.tsx`,
   `Partners.tsx`, `Footer.tsx`, `Navbar.tsx`) — **owner rule: on the homepage don't mix white sections
   with navy ones; if navy is used, no white section backgrounds.** Brand-blue sections from the previous
