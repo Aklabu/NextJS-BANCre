@@ -9,11 +9,13 @@ type FeaturesCardProps = {
     iconBgColor?: string;
 };
 
+// Glass card for the navy "Why BANCre?" section: translucent fill, thin light border,
+// a blue glow and top highlight on hover.
 const FeaturesCard = ({
     title = "Feature Title",
     description = "Feature description goes here.",
     icon,
-    iconBgColor = "#E5E7EB",
+    iconBgColor = "rgba(59,130,246,0.12)",
 
 }: FeaturesCardProps) => {
     return (
@@ -22,83 +24,43 @@ const FeaturesCard = ({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className='relative group w-full max-w-[360px] h-full'
+            className='relative group w-full h-full'
         >
-            {/* Outer glow effect */}
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600 rounded-3xl opacity-0 group-hover:opacity-20 blur-xl transition-all duration-700" />
-            
-            {/* Main card */}
-            <div className="relative h-full bg-gradient-to-br from-white via-gray-50 to-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-lg group-hover:shadow-2xl transition-all duration-500">
-                {/* Top gradient accent line */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                
-                {/* Animated gradient orb background */}
-                <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-blue-500/5 to-purple-500/5 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-                
-                {/* Content container */}
-                <div className="relative p-6 flex flex-col gap-4 h-full">
-                    {/* Icon section with premium design */}
-                    <div className="relative">
-                        <motion.div 
-                            style={{ backgroundColor: iconBgColor }} 
-                            className='relative p-3.5 rounded-xl inline-block shadow-md group-hover:shadow-xl transition-all duration-500 border border-white/50'
-                            whileHover={{ 
-                                scale: 1.05,
-                                rotate: [0, -3, 3, 0],
-                            }}
-                            transition={{ duration: 0.5 }}
-                        >
-                            {/* Icon glow effect */}
-                            <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                            
-                            <div className="relative z-10 scale-90">
-                                {icon}
-                            </div>
-                        </motion.div>
+            <div className="relative h-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm transition-all duration-500 group-hover:-translate-y-1 group-hover:border-blue-400/40 group-hover:bg-white/[0.06] group-hover:shadow-[0_24px_60px_-24px_rgba(59,130,246,0.45)]">
+                {/* Top highlight line */}
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/70 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
-                        {/* Floating badge */}
-                        <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-500 transform group-hover:scale-100 scale-0">
-                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                            </svg>
+                {/* Soft glow in the corner */}
+                <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-blue-500/20 blur-3xl opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
+
+                <div className="relative flex h-full flex-col gap-5 p-7">
+                    {/* Icon */}
+                    <div
+                        style={{ backgroundColor: iconBgColor }}
+                        className='inline-flex h-14 w-14 items-center justify-center rounded-xl ring-1 ring-inset ring-blue-400/20 transition-transform duration-500 group-hover:scale-105'
+                    >
+                        <div className="scale-[0.65]">
+                            {icon}
                         </div>
                     </div>
 
-                    {/* Title with premium typography */}
-                    <div className="space-y-1.5">
-                        <h3 className='text-gray-900 font-bold text-lg leading-tight tracking-tight group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all duration-500'>
-                            {title}
-                        </h3>
-                        
-                        {/* Decorative underline */}
-                        <div className="h-0.5 w-0 group-hover:w-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full transition-all duration-500" />
-                    </div>
+                    {/* Title */}
+                    <h3 className='text-lg font-semibold leading-snug tracking-tight text-white'>
+                        {title}
+                    </h3>
 
-                    {/* Description with better readability */}
-                    <div className="flex-1">
-                        <p className='text-gray-600 text-sm leading-relaxed group-hover:text-gray-700 transition-colors duration-500'>
-                            {description}
-                        </p>
-                    </div>
+                    {/* Description */}
+                    <p className='flex-1 text-sm leading-relaxed text-slate-400 transition-colors duration-500 group-hover:text-slate-300'>
+                        {description}
+                    </p>
 
-                    {/* Bottom decorative element */}
-                    <div className="flex items-center gap-2 text-xs font-medium text-blue-600 opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-y-2 group-hover:translate-y-0">
+                    {/* Bottom link-style hint */}
+                    <div className="flex items-center gap-2 text-xs font-medium text-sky-300 opacity-0 transition-all duration-500 translate-y-2 group-hover:translate-y-0 group-hover:opacity-100">
                         <span>Learn more</span>
-                        <svg className="w-3 h-3 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                         </svg>
                     </div>
-                </div>
-
-                {/* Corner accent - top right */}
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-500/10 via-purple-500/5 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-                
-                {/* Corner accent - bottom left */}
-                <div className="absolute bottom-0 left-0 w-20 h-20 bg-gradient-to-tr from-purple-500/10 via-blue-500/5 to-transparent rounded-tr-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-
-                {/* Shine effect overlay */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none overflow-hidden rounded-2xl">
-                    <div className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-12" />
                 </div>
             </div>
         </motion.div>

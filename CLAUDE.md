@@ -142,6 +142,39 @@ Match these in all new UI.
 Newest first. Add an entry for every change.
 
 ### 2026-12-27
+- **Homepage is navy throughout** (`page.tsx`, `transaction.tsx`, `Features.tsx`, `FeaturesCard.tsx`,
+  `Partners.tsx`, `Footer.tsx`, `Navbar.tsx`) — **owner rule: on the homepage don't mix white sections
+  with navy ones; if navy is used, no white section backgrounds.** Brand-blue sections from the previous
+  entry are reverted to navy. Shades: base `#0A1628`, alternate `#0C1B33` (Transactions, Partners),
+  footer `#07101F`; sections separated by `border-white/5` lines and soft blue glows. Text white /
+  `slate-300` / `slate-400`; highlights `sky-300`→`blue-400`; buttons brand blue `#0D4DA5`.
+  Transactions: white heading, glass stats card with gradient numbers, white titles. Partners: logos
+  keep their colors on white rounded tiles (most logos are dark on transparent) in a navy marquee.
+  Join card: navy-blue gradient card with a brand-blue "Contact Us" button. Navbar is navy with the
+  white logo **only on `/`** (`dark = pathName === "/"`); other landing pages keep the white bar. The
+  Document Viewer mockup stays light because it shows the real (light) app.
+- **Homepage: brand blue instead of navy; partner logos in color** (`page.tsx`, `Features.tsx`,
+  `FeaturesCard.tsx`, `Footer.tsx`, `Partners.tsx`) — the owner didn't like white + navy. "Why BANCre?"
+  is now a brand-blue gradient (`from-[#0D4DA5] to-[#0A3D84]`) with a white glow and faint white grid;
+  white text, `text-blue-100` body, white/`sky-200` highlight on "BANCre", white icons. Feature cards are
+  white glass on blue (`bg-white/[0.07] border-white/15`, brighter on hover). The Join card uses the same
+  blue gradient with a white "Contact Us" pill and white check icons. Footer is dark gray `#111827`
+  with brand-blue hover on the social buttons. Partner logos keep their original colors (no grayscale,
+  no blend). Don't use navy `#0A1628` on the homepage.
+- **Homepage restyle, content unchanged** (`app/(landingPage)/page.tsx`, `_components/transaction.tsx`,
+  `Features.tsx`, `FeaturesCard.tsx`, `Partners.tsx`, `Footer.tsx`, `Navbar.tsx`, `Banner.tsx`) — one
+  palette: navy `#0A1628` for dark areas, brand blue `#0D4DA5`, `sky-300`/`blue-400` highlights on dark,
+  slate neutrals on light. Purple gradients, pulsing dots and blurred orbs removed. Section eyebrows are
+  one pill style (`text-xs tracking-[0.14em]`, static dot; light: `bg-[#0D4DA5]/5 ring-[#0D4DA5]/15`,
+  dark: `bg-white/5 border-white/15 text-blue-200`). Transactions: plain `slate-900` heading, stats in one
+  bordered card with dividers, softer card shadows, blue hover underline, blue "Drag" pill. Why BANCre:
+  navy with a top blue glow and faded grid; feature cards are dark glass (`bg-white/[0.03]
+  border-white/10`, blue border/glow on hover) and all icons `text-blue-300`. Partners: white strip,
+  logos grayscale + `mix-blend-multiply` (full color on hover), faded edges, pause on hover. CTA: a navy
+  rounded card with glow and dot grid, white "Contact Us" pill. Footer: navy, white logo (the black logo
+  was invisible), round social buttons, uppercase column titles. Navbar: frosted white bar; **mobile menu
+  now starts closed** (it opened on every phone load), shows below `lg` like the hamburger (was `md`, so
+  768–1023px had a dead hamburger), and highlights the current page. Hero highlight is blue only.
 - **Landing hero text and video softening** (`Banner.tsx`) — headline is three fixed lines ("Your Banker
   for" / "Commercial Real Estate" (no wrap from `sm`) / "Powered by AI"), `text-4xl` → `xl:text-7xl`,
   `leading-[1.08] tracking-tight`; subtitle smaller (`text-lg` → `lg:text-2xl`, `text-white/85`) with

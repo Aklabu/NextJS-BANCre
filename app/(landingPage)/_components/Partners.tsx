@@ -19,14 +19,20 @@ const images = [
     { src: '/images/Companies/Redcar_logo.png', alt: 'Partner 15' },
 ];
 
+// Logos keep their own colors. Most are dark on transparent, so each sits on a light tile.
 const Partners = () => {
     return (
-        <div >
-            
-            <Marquee>
+        <div className="py-4">
+            <Marquee gradient gradientColor="#0C1B33" gradientWidth={120} speed={40} pauseOnHover>
                 {images.map((image, index) => (
-                    <div key={index} className="mx-8 flex pt-5 items-center">
-                        <Image src={image.src} alt={image.alt} width={100} height={100} className="h-8 md:h-12 mx-10 w-full object-contain object-center" />
+                    <div key={index} className="mx-3 flex h-20 w-44 items-center justify-center rounded-2xl bg-white px-6 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] ring-1 ring-white/10 transition-transform duration-300 hover:-translate-y-1">
+                        <Image
+                            src={image.src}
+                            alt={image.alt}
+                            width={100}
+                            height={100}
+                            className="max-h-10 w-auto object-contain object-center"
+                        />
                     </div>
                 ))}
             </Marquee>

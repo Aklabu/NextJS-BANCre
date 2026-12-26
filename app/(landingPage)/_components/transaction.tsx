@@ -88,16 +88,7 @@ const Transaction = () => {
   };
 
   return (
-    <section id="transactions" className="relative bg-gradient-to-b from-slate-50 via-white to-slate-50 py-20 md:py-28 overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        {/* Gradient Orbs */}
-        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-        
-        {/* Grid Pattern */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:64px_64px] opacity-30" />
-      </div>
+    <section id="transactions" className="relative scroll-mt-20 border-t border-white/5 bg-[#0C1B33] py-20 md:py-28 overflow-hidden">
 
       <div className="relative mx-auto max-w-7xl px-4 lg:px-8">
         {/* Premium Header Section */}
@@ -108,41 +99,35 @@ const Transaction = () => {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          {/* Top Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200/50 rounded-full text-blue-700 text-sm font-semibold mb-6 shadow-sm">
-            <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse" />
+          {/* Eyebrow */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/5 ring-1 ring-white/15 rounded-full text-blue-200 text-xs font-semibold tracking-[0.14em] mb-6">
+            <span className="w-1.5 h-1.5 bg-sky-400 rounded-full" />
             <span>PORTFOLIO SHOWCASE</span>
           </div>
 
-          {/* Main Heading with Gradient */}
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 tracking-tight">
-            <span className="bg-gradient-to-r from-gray-900 via-blue-900 to-gray-900 bg-clip-text text-transparent">
-              Our Transactions
-            </span>
+          {/* Main Heading */}
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-5 tracking-tight text-white">
+            Our Transactions
           </h2>
 
-          {/* Subtitle with better typography */}
+          {/* Subtitle */}
           <div className="max-w-3xl mx-auto">
-            <p className="text-gray-600 text-base md:text-lg leading-relaxed mb-3">
+            <p className="text-slate-400 text-base md:text-lg leading-relaxed">
               Includes transactions previously completed by employees of BANCre.com
             </p>
-            
+
             {/* Stats Row */}
-            <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10 mt-8 text-sm">
-              <div className="flex flex-col items-center">
-                <span className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">$550M+</span>
-                <span className="text-gray-500 text-xs md:text-sm mt-1">Total Transaction Value</span>
-              </div>
-              <div className="hidden md:block w-px h-12 bg-gray-300" />
-              <div className="flex flex-col items-center">
-                <span className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">25+</span>
-                <span className="text-gray-500 text-xs md:text-sm mt-1">Markets Served</span>
-              </div>
-              <div className="hidden md:block w-px h-12 bg-gray-300" />
-              <div className="flex flex-col items-center">
-                <span className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">100%</span>
-                <span className="text-gray-500 text-xs md:text-sm mt-1">Success Rate</span>
-              </div>
+            <div className="mt-10 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-sm">
+              {[
+                { value: "$550M+", label: "Total Transaction Value" },
+                { value: "25+", label: "Markets Served" },
+                { value: "100%", label: "Success Rate" },
+              ].map((stat) => (
+                <div key={stat.label} className="flex flex-col items-center px-3 py-5 md:py-6">
+                  <span className="text-2xl md:text-4xl font-bold tracking-tight bg-gradient-to-r from-sky-300 to-blue-400 bg-clip-text text-transparent">{stat.value}</span>
+                  <span className="text-slate-400 text-xs md:text-sm mt-1">{stat.label}</span>
+                </div>
+              ))}
             </div>
           </div>
         </motion.div>
@@ -172,7 +157,7 @@ const Transaction = () => {
           >
             {transactions.map((tx) => (
               <SwiperSlide key={tx.id} className="group md:!w-[450px]">
-                <div className="relative h-[340px] overflow-hidden rounded-[20px] bg-gray-100">
+                <div className="relative h-[340px] overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)]">
                   <Image
                     src={tx.image}
                     alt={tx.title}
@@ -183,16 +168,17 @@ const Transaction = () => {
                     draggable={false}
                     className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
-                  <div className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-gray-900">
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" />
+                  <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm backdrop-blur">
                     {tx.type}
                   </div>
                 </div>
 
-                <div className="mt-3">
-                  <h3 className="inline-block bg-gradient-to-r from-gray-900 to-gray-900 bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-1 text-base font-medium text-gray-900 transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
+                <div className="mt-4">
+                  <h3 className="inline-block bg-gradient-to-r from-sky-300 to-sky-300 bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-1 text-base font-semibold text-white transition-[background-size,color] duration-300 group-hover:bg-[length:100%_1px] group-hover:text-sky-300">
                     {tx.title}
                   </h3>
-                  <p className="text-sm text-gray-600">{tx.location}</p>
+                  <p className="text-sm text-slate-400">{tx.location}</p>
                 </div>
               </SwiperSlide>
             ))}
@@ -204,7 +190,7 @@ const Transaction = () => {
             className="pointer-events-none absolute left-0 top-0 z-20"
           >
             <span
-              className="block -translate-x-1/2 -translate-y-1/2 bg-gray-900 px-4 py-1.5 text-xs font-semibold uppercase text-white"
+              className="block -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0D4DA5] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-white shadow-lg"
             >
               Drag
             </span>

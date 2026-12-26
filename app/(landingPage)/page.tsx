@@ -1,137 +1,108 @@
 import Banner from "./_components/Banner";
-import HowItWorksOne from "./_components/HowItWorksOne";
-import HowItWorksTwo from "./_components/HowItWorksTwo";
-import BlackButtonRightIcon from "../../components/BlackButtonRightIcon";
 import { FaArrowRight } from "react-icons/fa6";
 import Headline from "@/components/Headline";
 import Description from "@/components/Description";
 import Features from "./_components/Features";
-import Carousel from "./_components/Carousel";
 import ComponentAnimation from "./_components/Animation";
 import Partners from "./_components/Partners";
 import Transaction from "./_components/transaction";
 
+// Homepage palette: navy everywhere (no white section backgrounds). Base #0A1628, alternate #0C1B33,
+// footer #07101F. White text, slate-300/400 body text, sky-300/blue-400 highlights, brand blue #0D4DA5
+// for buttons. Sections are separated by soft blue glows and thin white/5 lines.
+
+const TRUST_POINTS = ["Secure Platform", "24/7 Support", "Free to Start"];
+
 const page = () => {
   return (
-    <div className="overflow-hidden">
+    <div className="overflow-hidden bg-[#0A1628] text-white">
       {/* Hero Section */}
       <Banner />
 
-      {/* AI Document Viewer Section - Premium Design */}
-      <section className="relative bg-gradient-to-b from-white via-gray-50 to-white py-8 lg:py-12">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.05),transparent_50%),radial-gradient(circle_at_70%_80%,rgba(147,51,234,0.05),transparent_50%)]" />
-        <ComponentAnimation />
-      </section>
-
-      {/* Transactions Section - Enhanced */}
-      <section className="relative bg-white">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:64px_64px] opacity-30" />
-        <Transaction />
-      </section>
-
-      {/* Features Section - Modern Dark Theme */}
-      <section className="relative z-0 bg-gradient-to-br from-[#0A0A0A] via-[#111111] to-[#1A1A1A]">
-        {/* Animated gradient orbs */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl animate-pulse" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl animate-pulse delay-1000" />
+      {/* AI Document Viewer Section */}
+      <section className="relative bg-[#0A1628] py-10 lg:py-16">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(59,130,246,0.18),transparent)]" />
+        <div className="relative">
+          <ComponentAnimation />
         </div>
+      </section>
+
+      {/* Transactions Section */}
+      <Transaction />
+
+      {/* Features Section */}
+      <section className="relative z-0 overflow-hidden border-t border-white/5 bg-[#0A1628]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_40%_at_50%_0%,rgba(59,130,246,0.22),transparent)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(70%_60%_at_50%_0%,black,transparent)]" />
         <Features />
       </section>
 
-      {/* Partners Section - Premium Layout */}
-      <section className="relative text-center bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 flex flex-col gap-12 py-24 overflow-hidden">
-        {/* Subtle background pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.03),transparent_60%)]" />
-        
-        <div className="relative z-10">
-          <div className="inline-block mb-4">
-            <div className="h-1 w-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full mx-auto mb-6" />
-          </div>
-          <Headline text="Our Network of Partners" />
-          <p className="text-gray-600 mt-4 max-w-2xl mx-auto px-4">
+      {/* Partners Section */}
+      <section className="relative overflow-hidden border-t border-white/5 bg-[#0C1B33] pt-20 md:pt-24 pb-20 text-center">
+        <div className="relative z-10 px-4">
+          <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-gradient-to-r from-sky-400 to-blue-500" />
+          <Headline
+            text="Our Network of Partners"
+            className="text-3xl md:text-4xl !text-white tracking-tight"
+          />
+          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-400">
             Trusted by leading institutions and organizations across the commercial real estate industry
           </p>
         </div>
-        
-        <div className="relative z-10">
+
+        <div className="relative z-10 mt-12">
           <Partners />
         </div>
-
-        {/* Decorative elements */}
-        <div className="absolute top-10 left-10 w-32 h-32 bg-blue-500/5 rounded-full blur-2xl" />
-        <div className="absolute bottom-10 right-10 w-32 h-32 bg-purple-500/5 rounded-full blur-2xl" />
       </section>
 
-      {/* CTA Section - Enterprise Grade */}
-      <section className="relative py-20 z-0 bg-white overflow-hidden">
-        {/* Grid Pattern Background */}
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#D1D5DB_0.8px,transparent_0.8px)] bg-size-[24px_24px] opacity-40" />
-        
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-purple-50/50 -z-10" />
+      {/* CTA Section */}
+      <section className="relative border-t border-white/5 bg-[#0A1628] px-4 py-20 md:py-28">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#12264A] to-[#0C1B33] px-6 py-16 md:px-16 md:py-20 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
+          {/* Glow and grid inside the card */}
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_50%_0%,rgba(59,130,246,0.30),transparent)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:radial-gradient(60%_70%_at_50%_30%,black,transparent)]" />
 
-        <div className="my-16 relative">
-          {/* Decorative Element */}
-          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-            <div className="w-24 h-24 bg-gradient-to-br from-blue-600/20 to-purple-600/20 rounded-full blur-2xl" />
-          </div>
-
-          <div className="text-center space-y-6 px-4">
+          <div className="relative space-y-6 text-center">
             {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-sm font-medium mb-4">
-              <span className="w-2 h-2 bg-blue-600 rounded-full animate-pulse" />
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-blue-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
               Join Our Network
             </div>
 
-            <Headline text="Join the BANCre Capital Markets Network" />
-            
-            <Description
-              text="Become a BANCre broker and leverage technology to build your own capital markets 
-                  origination business."
+            <Headline
+              text="Join the BANCre Capital Markets Network"
+              className="mx-auto max-w-3xl text-3xl md:text-5xl !text-white tracking-tight leading-tight"
             />
 
-            {/* Enhanced Contact Button */}
-            <div className="flex items-center justify-center pt-8">
-              {/* Primary CTA Button - Premium Design */}
-              <div className="relative group">
-                {/* Animated gradient border */}
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600 rounded-xl opacity-75 blur group-hover:opacity-100 transition duration-500 group-hover:duration-200 animate-gradient bg-[length:200%_auto]" />
-                
-                {/* Button */}
-                <a
-                  href="/contact"
-                  className="relative px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold text-base md:text-lg rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center gap-3 group/btn overflow-hidden"
-                >
-                  {/* Shine effect */}
-                  <div className="absolute inset-0 translate-x-[-100%] group-hover/btn:translate-x-[100%] transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-                  
-                  <span className="relative z-10">Contact Us</span>
-                  <FaArrowRight className="relative z-10 group-hover/btn:translate-x-1 transition-transform duration-300" />
-                </a>
-              </div>
+            <Description
+              text="Become a BANCre broker and leverage technology to build your own capital markets
+                  origination business."
+              className="mx-auto max-w-2xl text-center text-lg md:text-xl !text-slate-300 leading-relaxed"
+            />
+
+            {/* Contact Button */}
+            <div className="flex items-center justify-center pt-6">
+              <a
+                href="/contact"
+                className="group inline-flex items-center gap-3 rounded-full bg-[#0D4DA5] px-8 py-4 text-base font-semibold text-white shadow-lg shadow-blue-900/50 ring-1 ring-inset ring-white/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-600 md:text-lg"
+              >
+                <span>Contact Us</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white transition-transform duration-300 group-hover:translate-x-1">
+                  <FaArrowRight className="h-3 w-3" />
+                </span>
+              </a>
             </div>
 
             {/* Trust Indicators */}
-            <div className="flex items-center justify-center gap-8 pt-12 text-sm text-gray-600">
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-                <span>Secure Platform</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-                <span>24/7 Support</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-                <span>Free to Start</span>
-              </div>
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-8 text-sm text-slate-300">
+              {TRUST_POINTS.map((point) => (
+                <div key={point} className="flex items-center gap-2">
+                  <svg className="h-5 w-5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  <span>{point}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

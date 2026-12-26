@@ -54,7 +54,7 @@ const Banner = () => {
           >
             Your Banker for
             <br />
-            <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-blue-400 bg-clip-text text-transparent animate-gradient sm:whitespace-nowrap">
+            <span className="bg-gradient-to-r from-sky-300 via-blue-400 to-sky-300 bg-clip-text text-transparent animate-gradient sm:whitespace-nowrap">
               Commercial Real Estate
             </span>
             <br />
@@ -95,7 +95,7 @@ const Banner = () => {
               className="relative group"
             >
               {/* Button glow effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur opacity-40 group-hover:opacity-100 transition duration-500" />
+              <div className="absolute -inset-1 bg-blue-500 rounded-full blur-md opacity-30 group-hover:opacity-60 transition duration-500" />
 
               <button
                 className="relative button-primary px-6 py-3 rounded-full text-sm md:text-base flex items-center gap-3 cursor-pointer whitespace-nowrap shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 font-semibold"

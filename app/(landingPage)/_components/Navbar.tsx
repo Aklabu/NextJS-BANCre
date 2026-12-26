@@ -48,30 +48,32 @@ const Links: LinkProps = [
 ];
 
 const Navbar = ({ className = "" }: NavbarProps) => {
-  const [isMenuOpen, setIsMenuOpen] = useState(true);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const pathName = usePathname();
 
   const router = useRouter();
+  // The homepage is navy throughout, so its navbar is navy too; other landing pages keep the white bar.
+  const dark = pathName === "/";
 
   return (
     <>
       {/* nav for desktop  */}
       <nav
-        className={`sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#E5E7EB] ${className}`}
+        className={`sticky top-0 z-40 backdrop-blur-xl border-b ${dark ? "bg-[#0A1628]/85 border-white/10 text-white" : "bg-white/80 border-slate-200/70"} ${className}`}
       >
         <div className="mx-auto flex w-full items-center justify-between px-4 py-3 lg:px-6">
           <div className="flex w-full items-center justify-between lg:w-auto">
             <Link className="shrink-0 cursor-pointer" href="/">
               <Image
-                src={"/logo/BANCre.png"}
+                src={dark ? "/logo/White_BANCre_hd.png" : "/logo/BANCre.png"}
                 alt={"logo"}
                 width={85}
                 height={40}
                 className="h-auto w-auto lg:hidden"
               />
               <Image
-                src={"/logo/BANCre.png"}
+                src={dark ? "/logo/White_BANCre_hd.png" : "/logo/BANCre.png"}
                 alt={"logo"}
                 width={100}
                 height={45}
@@ -80,16 +82,16 @@ const Navbar = ({ className = "" }: NavbarProps) => {
             </Link>
             <RxHamburgerMenu
               onClick={() => setIsMenuOpen(true)}
-              className="text-xl lg:hidden"
+              className={`text-xl lg:hidden ${dark ? "text-white" : ""}`}
             />
           </div>
           {/* maping Links for desktop */}
-          <div className="hidden lg:flex items-center gap-1 bg-[#315DF60F] text-[#000000B2] p-1.5 rounded-full">
+          <div className={`hidden lg:flex items-center gap-1 p-1 rounded-full ring-1 ${dark ? "bg-white/5 ring-white/10 text-slate-300" : "bg-slate-100/80 ring-slate-200/70 text-slate-600"}`}>
             {Links &&
               Links.map((link, idx) => (
                 <Link
                   key={idx}
-                  className={`px-4 py-1.5 rounded-full text-xs md:text-sm font-medium transition-colors ${link.href === pathName ? "bg-[#0D4DA5] text-white" : "hover:text-black"}`}
+                  className={`px-4 py-1.5 rounded-full text-xs md:text-sm font-medium transition-colors ${link.href === pathName ? "bg-[#0D4DA5] text-white shadow-sm" : dark ? "hover:text-white hover:bg-white/10" : "hover:text-slate-900 hover:bg-white"}`}
                   href={link.href}
                 >
                   {link.text}
@@ -104,7 +106,7 @@ const Navbar = ({ className = "" }: NavbarProps) => {
                 onClick={() => router.push("/signin")}
                 text="Sign in"
                 size="medium"
-                className="button-none hidden lg:flex"
+                className={dark ? "hidden lg:flex bg-transparent text-white hover:bg-white/10 transition-all duration-300" : "button-none hidden lg:flex"}
               />
             )}
             <Button
@@ -118,16 +120,16 @@ const Navbar = ({ className = "" }: NavbarProps) => {
       </nav>
       {/* navbar for mobile */}
       <nav
-        className={`fixed inset-0 z-40 bg-black/70 bg-opacity-50 transition-opacity md:hidden ${isMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+        className={`fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm transition-opacity lg:hidden ${isMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
         onClick={() => setIsMenuOpen(false)}
       >
         {/* Mobile Sidebar */}
         <div
-          className={`fixed top-0 left-0 h-full w-4/5 max-w-sm z-50 bg-white shadow-xl transform transition-transform duration-300 ease-in-out md:hidden ${isMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
+          className={`fixed top-0 left-0 h-full w-4/5 max-w-sm z-50 bg-white shadow-xl transform transition-transform duration-300 ease-in-out lg:hidden ${isMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
         >
           <div className="flex flex-col h-full">
             {/* Mobile Menu Header */}
-            <div className="flex items-center justify-between p-4 border-b border-blue-200">
+            <div className="flex items-center justify-between p-4 border-b border-slate-200">
               {/* Logo Section */}
               <div className="shrink-0">
                 <Link className="cursor-pointer" href="/">
@@ -154,7 +156,7 @@ const Navbar = ({ className = "" }: NavbarProps) => {
                 {Links &&
                   Links.map((link, idx) => (
                     <div
-                      className={`flex items-center gap-5 py-2 px-5 rounded-lg ${link.href === "#home" ? "button-primary" : ""}`}
+                      className={`flex items-center gap-5 py-2 px-5 rounded-lg ${link.href === pathName ? "button-primary" : "text-slate-700 hover:bg-slate-100"}`}
                       key={idx}
                     >
                       {link.icon && <span>{link.icon}</span>}
