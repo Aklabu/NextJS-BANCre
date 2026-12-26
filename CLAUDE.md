@@ -141,6 +141,21 @@ Match these in all new UI.
 
 Newest first. Add an entry for every change.
 
+### 2026-12-27
+- **Landing hero text and video softening** (`Banner.tsx`) — headline is three fixed lines ("Your Banker
+  for" / "Commercial Real Estate" (no wrap from `sm`) / "Powered by AI"), `text-4xl` → `xl:text-7xl`,
+  `leading-[1.08] tracking-tight`; subtitle smaller (`text-lg` → `lg:text-2xl`, `text-white/85`) with
+  "Faster, Cheaper, Smarter." on its own line; badges use lucide icons (Zap, ShieldCheck, Clock) instead
+  of emojis; wider side padding (`px-5 md:px-10 lg:px-16`); hero `min-h-[560px]`. To hide the video's
+  low resolution: video `scale-105 blur-[1px] saturate-[0.85]`, a left-to-right dark gradient behind the
+  text, top/bottom gradient, a fine 3px dot screen and an inset vignette. Removed the grid pattern and
+  the blurred blue/purple blobs.
+- **Landing hero video** (`app/(landingPage)/_components/Banner.tsx`, new `public/videos/bancre-hero.mp4`,
+  1280×720, ~14 s, 3.6 MB) — the hero background image (`/images/banner.png`) is replaced by a muted,
+  looping, inline autoplay `<video>` (`object-cover`, full size) on a black background, with the same
+  dark gradient on top as an overlay `div`. Text, badges and the CTA are unchanged. Keep hero videos
+  around 2–4 MB, H.264 MP4, no audio. No poster image yet (ffmpeg isn't installed to make one).
+
 ### 2026-12-26
 - **Landing page no longer forced to /signin** (`lib/apiClient.ts`) — with an expired or invalid login
   saved in `localStorage.userCredentials`, opening `/` fetched the profile, the token refresh failed and

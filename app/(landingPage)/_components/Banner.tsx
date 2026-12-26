@@ -1,6 +1,13 @@
 "use client";
 import { FaAngleRight } from "react-icons/fa6";
 import { motion } from "framer-motion";
+import { Clock, ShieldCheck, Zap } from "lucide-react";
+
+const BADGES = [
+  { label: "AI-Powered", Icon: Zap },
+  { label: "Secure", Icon: ShieldCheck },
+  { label: "Real-Time", Icon: Clock },
+];
 
 const Banner = () => {
   return (
@@ -10,61 +17,77 @@ const Banner = () => {
       transition={{ duration: 1 }}
       className="relative"
     >
-      <div className="w-full h-[90vh] bg-[linear-gradient(255.49deg,rgba(0,0,0,0)_-2%,rgba(0,0,0,0.54)_58.53%),url('/images/banner.png')] bg-no-repeat bg-center bg-cover relative flex flex-col items-center justify-center text-white overflow-hidden">
-        {/* Animated gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/40" />
-        
-        {/* Subtle animated grid pattern */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:80px_80px] opacity-20" />
+      <div className="w-full h-[90vh] min-h-[560px] bg-black relative flex flex-col items-center justify-center text-white overflow-hidden">
+        {/* Background video: muted, looping and inline, so browsers autoplay it (also on iPhone).
+            Slightly enlarged and softened: a soft image looks intended, a pixelated one doesn't. */}
+        <video
+          className="absolute inset-0 h-full w-full object-cover scale-105 blur-[1px] saturate-[0.85]"
+          src="/videos/bancre-hero.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
+
+        {/* Darker on the left, where the text is */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/20" />
+
+        {/* Darker at the top (under the navbar) and the bottom (under the badges and button) */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+
+        {/* Fine dot screen: breaks up compression blocks and blur, so the video reads as sharp */}
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(0,0,0,0.45)_1px,transparent_1px)] bg-[size:3px_3px]" />
+
+        {/* Soft vignette around the edges */}
+        <div className="absolute inset-0 shadow-[inset_0_0_160px_rgba(0,0,0,0.7)]" />
 
         {/* Content container */}
-        <div className="flex flex-col w-full items-start gap-6 px-4 lg:px-8 md:absolute bottom-8 lg:bottom-16 z-10">
-          {/* Main Heading with enhanced styling */}
+        <div className="flex flex-col w-full items-start gap-8 px-5 md:px-10 lg:px-16 md:absolute bottom-10 lg:bottom-16 z-10">
+          {/* Main heading: one idea per line */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="text-2xl md:text-4xl lg:text-6xl font-bold leading-tight w-full lg:w-10/12 xl:w-8/12 drop-shadow-2xl"
+            className="max-w-5xl text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.08] tracking-tight drop-shadow-[0_2px_24px_rgba(0,0,0,0.5)]"
           >
-            Your Banker for{" "}
-            <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-blue-400 bg-clip-text text-transparent animate-gradient">
+            Your Banker for
+            <br />
+            <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-blue-400 bg-clip-text text-transparent animate-gradient sm:whitespace-nowrap">
               Commercial Real Estate
             </span>
             <br />
             Powered by AI
           </motion.h1>
 
-          <div className="w-full flex gap-6 flex-col md:flex-row justify-between items-start md:items-end">
-            {/* Subtitle with better spacing */}
+          <div className="w-full flex gap-8 flex-col md:flex-row justify-between items-start md:items-end">
+            {/* Subtitle and badges */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
-              className="w-full lg:w-7/12"
+              className="max-w-2xl"
             >
-              <p className="text-xl md:text-2xl lg:text-3xl leading-relaxed text-white/95 drop-shadow-lg">
-                Loan Origination, Brokerage and Capital Markets.{" "}
-                <span className="font-semibold text-blue-300">Faster, Cheaper, Smarter</span>
+              <p className="text-lg md:text-xl lg:text-2xl leading-relaxed text-white/85">
+                Loan Origination, Brokerage and Capital Markets.
+                <span className="block font-semibold text-blue-300">Faster, Cheaper, Smarter.</span>
               </p>
-              
-              {/* Key features badges */}
-              <div className="flex flex-wrap gap-3 mt-6">
-                <div className="px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-sm font-medium">
-                  <span className="mr-2">⚡</span>
-                  AI-Powered
-                </div>
-                <div className="px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-sm font-medium">
-                  <span className="mr-2">🔒</span>
-                  Secure
-                </div>
-                <div className="px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-sm font-medium">
-                  <span className="mr-2">⏱️</span>
-                  Real-Time
-                </div>
+
+              <div className="flex flex-wrap gap-2.5 mt-6">
+                {BADGES.map(({ label, Icon }) => (
+                  <div
+                    key={label}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-sm font-medium text-white/90"
+                  >
+                    <Icon className="h-4 w-4 text-blue-300" />
+                    {label}
+                  </div>
+                ))}
               </div>
             </motion.div>
 
-            {/* Enhanced CTA Button */}
+            {/* CTA button */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -73,7 +96,7 @@ const Banner = () => {
             >
               {/* Button glow effect */}
               <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur opacity-40 group-hover:opacity-100 transition duration-500" />
-              
+
               <button
                 className="relative button-primary px-6 py-3 rounded-full text-sm md:text-base flex items-center gap-3 cursor-pointer whitespace-nowrap shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 font-semibold"
                 onClick={() => {
@@ -86,10 +109,6 @@ const Banner = () => {
             </motion.div>
           </div>
         </div>
-
-        {/* Decorative elements */}
-        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
       </div>
     </motion.div>
   );
