@@ -141,6 +141,14 @@ Match these in all new UI.
 
 Newest first. Add an entry for every change.
 
+### 2026-12-26
+- **Landing page no longer forced to /signin** (`lib/apiClient.ts`) — with an expired or invalid login
+  saved in `localStorage.userCredentials`, opening `/` fetched the profile, the token refresh failed and
+  the API client sent every page to `/signin`. Now, when the refresh token is missing or the server
+  rejects it, the saved login is removed (kept on network errors), and the redirect only happens outside
+  public pages (`/`, `/broker`, `/contact` and the sign-in, registration and password reset pages;
+  `publicPages` in `apiClient.ts`). Dashboard pages still go to `/signin`.
+
 ### 2026-12-18
 - **Property details page redesign** (`property/[id]/_components/PropertyDetailsPage.tsx`) — breadcrumb;
   header with type pill, memorandum status pill, name, address and actions (View on map, View/Generate

@@ -26,6 +26,25 @@ const authBootstrapEndpoints = [
 const isPublicEndpoint = (url?: string) =>
   authBootstrapEndpoints.some((endpoint) => url?.includes(endpoint));
 
+// Pages anyone can open: the landing pages and the sign-in, registration and password reset pages.
+// An expired login must not send a visitor away from them.
+const publicPages = ["/", "/broker", "/contact", "/signin", "/register", "/verify_otp", "/reset_pass_one"];
+
+const isPublicPage = (pathname: string) =>
+  publicPages.some((page) => pathname === page || (page !== "/" && pathname.startsWith(`${page}/`)));
+
+// The saved login can't be used any more. forget: the server rejected it (not a network error),
+// so remove it; otherwise every page load would try it again. Then go to sign in, except from a public page.
+const endSession = (forget: boolean) => {
+  if (typeof window === "undefined") return;
+  if (forget) {
+    localStorage.removeItem("userCredentials");
+  }
+  if (!isPublicPage(window.location.pathname)) {
+    window.location.replace("/signin");
+  }
+};
+
 // Function to get tokens from localStorage
 const getTokensFromLocalStorage = () => {
   if (typeof window === "undefined") {
@@ -138,9 +157,7 @@ api.interceptors.response.use(
         const { refreshToken } = getTokensFromLocalStorage();
         if (!refreshToken) {
           executingRoutes("");
-          if (typeof window !== "undefined" && !window.location.pathname.startsWith("/signin")) {
-            window.location.replace("/signin");
-          }
+          endSession(true);
           return Promise.reject("No refresh token");
         }
 
@@ -164,9 +181,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         executingRoutes("");
-        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/signin")) {
-          window.location.replace("/signin");
-        }
+        endSession(axios.isAxiosError(refreshError) && Boolean(refreshError.response));
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
